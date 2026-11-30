@@ -24,7 +24,7 @@ import type {
  * Códigos CNES são fictícios (`9990001`…).
  */
 
-export const MOCK_FETCHED_AT = '2025-05-28T11:42:00Z';
+const MOCK_FETCHED_AT = '2025-05-28T11:42:00Z';
 
 export function buildMockMeta(opts?: { isEstimate?: boolean; isStale?: boolean }): ProvenanceMeta {
   return {

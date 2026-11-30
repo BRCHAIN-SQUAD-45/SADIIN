@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 /**
  * Os 20 ícones SVG exatos do protótipo (docs/prototype/app-extract.js, linhas 9–28).
  */
-export const ICON_NAMES = [
+const ICON_NAMES = [
   'search',
   'pin',
   'pill',
@@ -27,7 +27,7 @@ export const ICON_NAMES = [
   'close',
 ] as const;
 
-export type IconName = (typeof ICON_NAMES)[number];
+type IconName = (typeof ICON_NAMES)[number];
 
 const PATHS: Record<IconName, ReactNode> = {
   search: (

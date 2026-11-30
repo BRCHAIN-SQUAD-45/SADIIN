@@ -6,7 +6,7 @@ import { z } from 'zod';
  */
 
 /** Data/hora ISO-8601 (UTC "Z" ou com offset). */
-export const IsoDateTime = z.string().datetime({ offset: true });
+const IsoDateTime = z.string().datetime({ offset: true });
 
 /** Metadados de proveniência que acompanham as respostas de dados. */
 export const ProvenanceMetaSchema = z.object({
@@ -17,7 +17,7 @@ export const ProvenanceMetaSchema = z.object({
 });
 
 /** Envelope de paginação `Page<T>`. */
-export const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
+const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
   z.object({
     items: z.array(item),
     page: z.number().int().min(1),
@@ -209,12 +209,6 @@ export const SearchSuggestionSchema = z.object({
   score: z.number().min(0).max(1),
 });
 
-export const SearchSuggestionsSchema = z.object({
-  query: z.string(),
-  suggestions: z.array(SearchSuggestionSchema),
-  meta: ProvenanceMetaSchema,
-});
-
 /** Resposta de `GET /search`. */
 export const SearchResponseSchema = z.object({
   query: z.string(),
@@ -277,7 +271,7 @@ export const RegionalDashboardSchema = z.object({
 });
 
 /** Notícias regionais (`GET /news`). */
-export const NewsItemSchema = z.object({
+const NewsItemSchema = z.object({
   id: z.string(),
   category: z.string(),
   title: z.string(),

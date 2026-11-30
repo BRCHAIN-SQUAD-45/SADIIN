@@ -400,26 +400,6 @@
   }
 }
 
-/* Tooltip do pino no mapa ilustrativo */
-.map-pin {
-  cursor: pointer;
-}
-.pin-tooltip {
-  z-index: 8;
-  color: #123e3a;
-  white-space: nowrap;
-  background: #fff;
-  border: 1px solid #dce8e5;
-  border-radius: 5px;
-  padding: 4px 7px;
-  font-size: var(--fs-7);
-  font-weight: 700;
-  position: absolute;
-  transform: rotate(45deg) translate(-10%, -145%);
-  box-shadow: 0 4px 12px #0f443d26;
-  pointer-events: none;
-}
-
 /* Extensões da Fase 3: busca com IA nas páginas dedicadas e páginas de detalhe */
 .directory-ai-fallback {
   margin-bottom: 18px;

@@ -26,7 +26,7 @@ export function okJson<T extends DefaultBodyType>(body: T) {
   return HttpResponse.json(body, { headers: { 'x-request-id': nextRequestId() } });
 }
 
-export interface MockContext {
+interface MockContext {
   scenarios: Set<Scenario>;
 }
 

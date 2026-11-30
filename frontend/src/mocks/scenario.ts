@@ -14,7 +14,7 @@
  * O cenário fica salvo na sessão (sessionStorage) para sobreviver à navegação SPA.
  */
 
-export const SCENARIOS = [
+const SCENARIOS = [
   'error503',
   'error500',
   'ratelimit',
@@ -43,7 +43,7 @@ function parseList(raw: string | null | undefined): Scenario[] {
 }
 
 /** Lê o cenário da URL da página (e persiste) ou da sessão. */
-export function readPageScenarios(): Scenario[] {
+function readPageScenarios(): Scenario[] {
   if (typeof window === 'undefined') return [];
   try {
     const fromUrl = new URLSearchParams(window.location.search).get('mock');

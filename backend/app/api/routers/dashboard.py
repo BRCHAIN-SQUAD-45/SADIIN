@@ -21,10 +21,7 @@ from app.integrations.geocoding import municipio_por_coordenadas
 from app.integrations.noticias import noticias_para_home
 from app.search.fuzzy import fuzzy_threshold, normalize_search_text, similarity
 from app.integrations.units import (
-    CNES_PAGE_LIMIT,
     buscar_todas_unidades_municipais,
-    buscar_unidades_municipais,
-    metadados_cnes,
     unidade_resumo,
 )
 

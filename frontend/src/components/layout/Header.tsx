@@ -115,15 +115,12 @@ export function Header() {
   const handleUseCurrentLocation = () => {
     geo.request(
       (coords) => {
-        console.log('[GPS Header] Coordenadas recebidas do navegador:', coords);
-
         // Issue #76: Resolver GPS → município (ibgeCode, uf, cityName)
         // Faz a requisição SEM async/await para não quebrar o callback do GPS
         apiGet('GET /locations/resolve', '/locations/resolve', ResolveLocationSchema, {
           params: { lat: coords.lat, lng: coords.lng },
         })
           .then((resolved) => {
-            console.log('[GPS Header] Localização resolvida:', resolved);
             const changedCity = resolved.ibgeCode !== location.ibgeCode;
             selectLocation({
               lat: coords.lat,
