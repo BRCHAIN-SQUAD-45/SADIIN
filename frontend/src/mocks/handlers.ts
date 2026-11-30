@@ -344,14 +344,17 @@ export const handlers = [
 
   http.get(
     api('/dashboard/regional'),
-    withScenario((_info, { scenarios }) =>
-      okJson(
+    withScenario(({ request }, { scenarios }) => {
+      const url = new URL(request.url);
+      return okJson(
         buildRegionalDashboardFixture({
+          uf: url.searchParams.get('uf') ?? undefined,
+          cityIbge: url.searchParams.get('city_ibge') ?? undefined,
           isEstimate: scenarios.has('estimate'),
           isStale: scenarios.has('stale'),
         }),
-      ),
-    ),
+      );
+    }),
   ),
 
   http.get(

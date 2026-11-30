@@ -485,9 +485,54 @@ export function buildUnitStaffFixture(opts?: {
 }
 
 export function buildRegionalDashboardFixture(opts?: {
+  uf?: string;
+  cityIbge?: string;
   isEstimate?: boolean;
   isStale?: boolean;
 }): RegionalDashboard {
+  if (opts?.uf === 'DF' || opts?.cityIbge === '5300108') {
+    return {
+      headline: {
+        kicker: 'REDE PÚBLICA SUS · BRASÍLIA (DF)',
+        title: 'Estabelecimentos ativos que atendem o SUS na sua região',
+        value_label: '176 unidades',
+        delta_pct: null,
+        comparison_label: 'População de referência: 2.817.381 habitantes (Censo 2022)',
+        series: [],
+        source_label: 'CNES / DEMAS / IBGE',
+        reference_period: 'Censo 2022 · CNES atual',
+        updated_label: 'Atualizado hoje',
+      },
+      stats: [
+        {
+          key: 'primary_care_units',
+          label: 'REDE DE ATENÇÃO BÁSICA (UBS)',
+          value: '176',
+          caption: 'Unidades básicas ativas no município',
+          source_label: 'CNES',
+          tone: 'green',
+        },
+        {
+          key: 'units_per_100k',
+          label: 'UNIDADES SUS POR 100 MIL HAB.',
+          value: '6,2',
+          caption: 'Proporção sobre população residente',
+          source_label: 'CNES / IBGE',
+          tone: 'blue',
+        },
+        {
+          key: 'sus_beds',
+          label: 'LEITOS HOSPITALARES SUS (DF)',
+          value: '4.812',
+          caption: 'Leitos destinados ao SUS na UF',
+          source_label: 'DEMAS',
+          tone: 'amber',
+        },
+      ],
+      meta: buildMockMeta(opts),
+    };
+  }
+
   return {
     headline: {
       kicker: 'ATENÇÃO EPIDEMIOLÓGICA',

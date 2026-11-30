@@ -251,19 +251,26 @@ export const RegionalDashboardSchema = z.object({
   headline: z.object({
     kicker: z.string(),
     title: z.string(),
-    delta_pct: z.number(),
-    comparison_label: z.string(),
-    series: z.array(z.number()),
+    /** Valor principal formatado (ex.: "176 unidades SUS") quando não há variação percentual. */
+    value_label: z.string().nullish(),
+    /** `null`/ausente quando a fonte não fornece série histórica comparável. */
+    delta_pct: z.number().nullish(),
+    comparison_label: z.string().nullish(),
+    /** Pode vir vazia quando não há série temporal real (nunca inventar barras). */
+    series: z.array(z.number()).optional().default([]),
     source_label: z.string(),
+    reference_period: z.string().nullish(),
     updated_label: z.string(),
   }),
   stats: z.array(
     z.object({
       key: z.string(),
       label: z.string(),
-      value: z.string(),
-      trend_pct: z.number().optional(),
+      /** `null` = fonte indisponível no momento (renderizar "Não informado", nunca 0). */
+      value: z.string().nullable(),
+      trend_pct: z.number().nullish(),
       caption: z.string(),
+      source_label: z.string().nullish(),
       tone: z.enum(['blue', 'green', 'amber']),
     }),
   ),
