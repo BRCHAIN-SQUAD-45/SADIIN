@@ -12,7 +12,7 @@ import { ApiErrorBodySchema } from './schemas';
  * - valida a resposta com Zod; divergência de contrato vira `CONTRACT_MISMATCH`.
  */
 
-export type ApiErrorCode =
+type ApiErrorCode =
   | 'VALIDATION_ERROR' // 422
   | 'NOT_FOUND' // 404
   | 'RATE_LIMITED' // 429
@@ -56,9 +56,9 @@ export class ApiError extends Error {
 
 export const isApiError = (e: unknown): e is ApiError => e instanceof ApiError;
 
-export type QueryParams = Record<string, string | number | boolean | null | undefined>;
+type QueryParams = Record<string, string | number | boolean | null | undefined>;
 
-export interface GetOptions {
+interface GetOptions {
   params?: QueryParams;
   signal?: AbortSignal;
   /** Sobrescreve `VITE_REQUEST_TIMEOUT_MS`. */
@@ -282,4 +282,3 @@ export async function apiGet<T>(
 }
 
 /** Mensagem amigável padrão para um código (usada pela UI quando o back não manda texto). */
-export const defaultErrorMessage = (code: ApiErrorCode) => DEFAULT_MESSAGES[code];

@@ -147,7 +147,6 @@ export function HomePage() {
     setGpsAccuracyNotice('');
     geo.request(
       (coords) => {
-        console.log('[GPS HomePage] Coordenadas recebidas do navegador:', coords);
         if (coords.accuracy && coords.accuracy > 10_000) {
           const approxKm = Math.round(coords.accuracy / 1000);
           setGpsAccuracyNotice(
@@ -162,7 +161,6 @@ export function HomePage() {
           params: { lat: coords.lat, lng: coords.lng },
         })
           .then((resolved) => {
-            console.log('[GPS HomePage] Localização resolvida:', resolved);
             const resolvedLabel = `${resolved.cityName}, ${resolved.uf}`;
             setPlaceInput(resolvedLabel);
             selectLocation({
@@ -700,15 +698,14 @@ export function HomePage() {
 
       {/* 5. SAÚDE EM DADOS */}
       <section className="insights section-width" id="indicadores">
-        <div className="section-title split">
+        <div className="section-title">
           <div>
             <span>SAÚDE EM DADOS</span>
             <h2>O retrato da saúde no Brasil</h2>
-            <p>Indicadores públicos atualizados para você entender a realidade da sua região.</p>
+            <p>
+              Indicadores públicos atualizados para {location.cityName} ({location.uf}).
+            </p>
           </div>
-          <button type="button" aria-disabled="true">
-            Explorar todos os indicadores <Icon name="arrow" size={17} />
-          </button>
         </div>
 
         {dashboardQuery.isPending && (
@@ -741,18 +738,31 @@ export function HomePage() {
                 <ProvenanceTags meta={dashboardQuery.data.meta} />
               </div>
               <h3>{dashboardQuery.data.headline.title}</h3>
-              <div className="big-number">
-                {formatSignedPct(dashboardQuery.data.headline.delta_pct)}
-              </div>
-              <p>{dashboardQuery.data.headline.comparison_label}</p>
-              <div className="mini-chart">
-                {dashboardQuery.data.headline.series.map((v, idx) => (
-                  <i key={idx} style={{ height: `${v}%` }} />
-                ))}
-              </div>
+              {dashboardQuery.data.headline.value_label ? (
+                <div className="big-number">{dashboardQuery.data.headline.value_label}</div>
+              ) : dashboardQuery.data.headline.delta_pct != null ? (
+                <div className="big-number">
+                  {formatSignedPct(dashboardQuery.data.headline.delta_pct)}
+                </div>
+              ) : null}
+              {dashboardQuery.data.headline.comparison_label && (
+                <p>{dashboardQuery.data.headline.comparison_label}</p>
+              )}
+              {dashboardQuery.data.headline.series.length > 0 && (
+                <div className="mini-chart">
+                  {dashboardQuery.data.headline.series.map((v, idx) => (
+                    <i key={idx} style={{ height: `${v}%` }} />
+                  ))}
+                </div>
+              )}
               <small>
-                Fonte: {dashboardQuery.data.headline.source_label} •{' '}
-                {dashboardQuery.data.headline.updated_label}
+                Fonte: {dashboardQuery.data.headline.source_label}
+                {dashboardQuery.data.headline.reference_period
+                  ? ` • ${dashboardQuery.data.headline.reference_period}`
+                  : ''}
+                {dashboardQuery.data.headline.updated_label
+                  ? ` • ${dashboardQuery.data.headline.updated_label}`
+                  : ''}
               </small>
             </article>
 
@@ -767,9 +777,9 @@ export function HomePage() {
                     </span>
                     <div>
                       <small>{stat.label}</small>
-                      <strong>{stat.value}</strong>
+                      <strong>{stat.value ?? 'Não informado'}</strong>
                       <p>
-                        {stat.trend_pct !== undefined && (
+                        {stat.trend_pct != null && (
                           <>
                             <b>
                               <Icon name="trend" size={14} /> {formatPct(stat.trend_pct)}
@@ -777,6 +787,7 @@ export function HomePage() {
                           </>
                         )}
                         {stat.caption}
+                        {stat.source_label ? ` · ${stat.source_label}` : ''}
                       </p>
                     </div>
                   </article>

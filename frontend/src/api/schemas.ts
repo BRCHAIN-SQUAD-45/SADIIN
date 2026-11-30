@@ -6,7 +6,7 @@ import { z } from 'zod';
  */
 
 /** Data/hora ISO-8601 (UTC "Z" ou com offset). */
-export const IsoDateTime = z.string().datetime({ offset: true });
+const IsoDateTime = z.string().datetime({ offset: true });
 
 /** Metadados de proveniência que acompanham as respostas de dados. */
 export const ProvenanceMetaSchema = z.object({
@@ -17,7 +17,7 @@ export const ProvenanceMetaSchema = z.object({
 });
 
 /** Envelope de paginação `Page<T>`. */
-export const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
+const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
   z.object({
     items: z.array(item),
     page: z.number().int().min(1),
@@ -149,11 +149,15 @@ export const UnitDetailSchema = UnitSummarySchema.extend({
 export const UnitMetricsSchema = z.object({
   attendances_month: z.number().int().nonnegative(),
   attendances_delta_pct: z.number(),
-  avg_wait_minutes: z.number().nonnegative(),
+  /** `null` = a fonte oficial não informa (mostrar "Não informado", nunca 0). */
+  avg_wait_minutes: z.number().nonnegative().nullable(),
   movement_level: z.enum(['baixo', 'moderado', 'alto']),
-  capacity_pct: z.number().min(0).max(100),
+  capacity_pct: z.number().min(0).max(100).nullable(),
   best_time_hint: z.string(),
-  registered_coverage: z.number().int().nonnegative(),
+  registered_coverage: z.number().int().nonnegative().nullable(),
+  /** Mês de referência do SIA ("AAAA-MM") e se o número é parcial. */
+  reference_month: z.string().nullish(),
+  is_partial: z.boolean().optional(),
   meta: ProvenanceMetaSchema,
 });
 
@@ -205,12 +209,6 @@ export const SearchSuggestionSchema = z.object({
   score: z.number().min(0).max(1),
 });
 
-export const SearchSuggestionsSchema = z.object({
-  query: z.string(),
-  suggestions: z.array(SearchSuggestionSchema),
-  meta: ProvenanceMetaSchema,
-});
-
 /** Resposta de `GET /search`. */
 export const SearchResponseSchema = z.object({
   query: z.string(),
@@ -253,19 +251,26 @@ export const RegionalDashboardSchema = z.object({
   headline: z.object({
     kicker: z.string(),
     title: z.string(),
-    delta_pct: z.number(),
-    comparison_label: z.string(),
-    series: z.array(z.number()),
+    /** Valor principal formatado (ex.: "176 unidades SUS") quando não há variação percentual. */
+    value_label: z.string().nullish(),
+    /** `null`/ausente quando a fonte não fornece série histórica comparável. */
+    delta_pct: z.number().nullish(),
+    comparison_label: z.string().nullish(),
+    /** Pode vir vazia quando não há série temporal real (nunca inventar barras). */
+    series: z.array(z.number()).optional().default([]),
     source_label: z.string(),
+    reference_period: z.string().nullish(),
     updated_label: z.string(),
   }),
   stats: z.array(
     z.object({
       key: z.string(),
       label: z.string(),
-      value: z.string(),
-      trend_pct: z.number().optional(),
+      /** `null` = fonte indisponível no momento (renderizar "Não informado", nunca 0). */
+      value: z.string().nullable(),
+      trend_pct: z.number().nullish(),
       caption: z.string(),
+      source_label: z.string().nullish(),
       tone: z.enum(['blue', 'green', 'amber']),
     }),
   ),
@@ -273,7 +278,7 @@ export const RegionalDashboardSchema = z.object({
 });
 
 /** Notícias regionais (`GET /news`). */
-export const NewsItemSchema = z.object({
+const NewsItemSchema = z.object({
   id: z.string(),
   category: z.string(),
   title: z.string(),

@@ -8,7 +8,7 @@ import { Icon } from '../ui/Icon';
 const A11Y_KEY = 'brchain.a11y';
 const FONT_SCALE_KEY = 'brchain.fontScale';
 
-export type FontScaleMode = 'normal' | 'large' | 'xlarge';
+type FontScaleMode = 'normal' | 'large' | 'xlarge';
 
 function validateFontScale(v: unknown): FontScaleMode | null {
   return v === 'normal' || v === 'large' || v === 'xlarge' ? v : null;

@@ -89,7 +89,8 @@ describe('Fase 6 — Verificação completa do contrato /api/v1 (contract:check)
     expect(unitHistory.total).toBe(463);
     expect(unitServices.length).toBe(6);
     expect(unitStaff.professionals).toBe(32);
-    expect(dashboard.headline.delta_pct).toBe(-18.4);
+    expect(dashboard.headline.series).toEqual([]);
+    expect(dashboard.stats.length).toBeGreaterThan(0);
     expect(news.items.length).toBe(3);
     expect(search.results.medications.length).toBeGreaterThan(0);
   });

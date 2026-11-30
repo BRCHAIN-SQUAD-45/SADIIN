@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 import httpx
 from fastapi import APIRouter, Query, Request
 
-from app.api.responses import api_error, source_unavailable
+from app.api.responses import api_error
 from app.integrations.anvisa import (
     ANVISA_SOURCE,
     buscar_medicamento,

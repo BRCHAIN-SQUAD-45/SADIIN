@@ -5,7 +5,7 @@ import { queryKeys } from '../../api/queryKeys';
 import { getEnv } from '../../config/env';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 
-export interface SelectedLocation {
+interface SelectedLocation {
   uf: string;
   cityName: string;
   ibgeCode: string;
@@ -19,7 +19,7 @@ export interface SelectedLocation {
   label: string;
 }
 
-export const LOCATION_STORAGE_KEY = 'brchain.location';
+const LOCATION_STORAGE_KEY = 'brchain.location';
 
 export const DEFAULT_LOCATION: SelectedLocation = {
   uf: 'SP',

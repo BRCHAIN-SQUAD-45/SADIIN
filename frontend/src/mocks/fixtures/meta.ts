@@ -24,7 +24,7 @@ import type {
  * Códigos CNES são fictícios (`9990001`…).
  */
 
-export const MOCK_FETCHED_AT = '2025-05-28T11:42:00Z';
+const MOCK_FETCHED_AT = '2025-05-28T11:42:00Z';
 
 export function buildMockMeta(opts?: { isEstimate?: boolean; isStale?: boolean }): ProvenanceMeta {
   return {
@@ -485,40 +485,89 @@ export function buildUnitStaffFixture(opts?: {
 }
 
 export function buildRegionalDashboardFixture(opts?: {
+  uf?: string;
+  cityIbge?: string;
   isEstimate?: boolean;
   isStale?: boolean;
 }): RegionalDashboard {
+  if (opts?.uf === 'DF' || opts?.cityIbge === '5300108') {
+    return {
+      headline: {
+        kicker: 'REDE PÚBLICA SUS · BRASÍLIA (DF)',
+        title: 'Estabelecimentos ativos que atendem o SUS na sua região',
+        value_label: '176 unidades',
+        delta_pct: null,
+        comparison_label: 'População de referência: 2.817.381 habitantes (Censo 2022)',
+        series: [],
+        source_label: 'CNES / DEMAS / IBGE',
+        reference_period: 'Censo 2022 · CNES atual',
+        updated_label: 'Atualizado hoje',
+      },
+      stats: [
+        {
+          key: 'primary_care_units',
+          label: 'REDE DE ATENÇÃO BÁSICA (UBS)',
+          value: '176',
+          caption: 'Unidades básicas ativas no município',
+          source_label: 'CNES',
+          tone: 'green',
+        },
+        {
+          key: 'units_per_100k',
+          label: 'UNIDADES SUS POR 100 MIL HAB.',
+          value: '6,2',
+          caption: 'Proporção sobre população residente',
+          source_label: 'CNES / IBGE',
+          tone: 'blue',
+        },
+        {
+          key: 'sus_beds',
+          label: 'LEITOS HOSPITALARES SUS (DF)',
+          value: '5.564',
+          caption: 'Leitos destinados ao SUS (72 hospitais)',
+          source_label: 'DEMAS',
+          tone: 'amber',
+        },
+      ],
+      meta: buildMockMeta(opts),
+    };
+  }
+
   return {
     headline: {
-      kicker: 'ATENÇÃO EPIDEMIOLÓGICA',
-      title: 'Casos de dengue apresentam queda na sua região',
-      delta_pct: -18.4,
-      comparison_label: 'em comparação com as últimas quatro semanas',
-      series: [72, 84, 68, 61, 66, 52, 44, 38, 31, 25],
-      source_label: 'SINAN / OpenDataSUS',
-      updated_label: 'Atualizado há 2 dias',
+      kicker: 'REDE PÚBLICA SUS · SÃO PAULO (SP)',
+      title: 'Estabelecimentos ativos que atendem o SUS na sua região',
+      value_label: '225 hospitais',
+      delta_pct: null,
+      comparison_label: 'População de referência: 11.451.999 habitantes (Censo 2022)',
+      series: [],
+      source_label: 'CNES / DEMAS / IBGE',
+      reference_period: 'Censo 2022 · CNES atual',
+      updated_label: 'Atualizado hoje',
     },
     stats: [
       {
-        key: 'primary_care_coverage',
-        label: 'COBERTURA DA ATENÇÃO PRIMÁRIA',
-        value: '78,6%',
-        trend_pct: 2.3,
-        caption: 'nos últimos 12 meses',
-        tone: 'blue',
-      },
-      {
-        key: 'sus_establishments',
-        label: 'ESTABELECIMENTOS NO SUS',
-        value: '452.818',
-        caption: 'Em todos os 5.570 municípios',
+        key: 'sus_beds',
+        label: 'LEITOS HOSPITALARES SUS (SP)',
+        value: '17.778',
+        caption: 'Leitos destinados ao SUS no município',
+        source_label: 'DEMAS',
         tone: 'green',
       },
       {
-        key: 'avg_update_window',
-        label: 'TEMPO MÉDIO DE ATUALIZAÇÃO',
-        value: '24 horas',
-        caption: 'Dados verificados automaticamente',
+        key: 'total_beds',
+        label: 'TOTAL DE LEITOS HOSPITALARES',
+        value: '37.000',
+        caption: 'Leitos existentes em 225 hospitais',
+        source_label: 'DEMAS',
+        tone: 'blue',
+      },
+      {
+        key: 'beds_per_100k',
+        label: 'LEITOS SUS POR 100 MIL HAB.',
+        value: '155,2',
+        caption: 'Proporção sobre população residente',
+        source_label: 'DEMAS / IBGE',
         tone: 'amber',
       },
     ],
