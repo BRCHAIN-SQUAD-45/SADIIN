@@ -4,8 +4,9 @@ As funções são síncronas porque o driver psycopg é síncrono. Chamadores as
  devem executá-las com asyncio.to_thread para não bloquear o event loop.
 """
 
-from datetime import datetime
 from typing import Any
+
+from psycopg.types.json import Jsonb
 
 from app.database.connection import conectar_banco
 
@@ -22,7 +23,7 @@ def salvar_conteudo(slug: str, conteudo: dict[str, Any], source_url: str) -> Non
                 source_url = EXCLUDED.source_url,
                 fetched_at = CURRENT_TIMESTAMP
             """,
-            (slug, conteudo, source_url),
+            (slug, Jsonb(conteudo), source_url),
         )
 
 
