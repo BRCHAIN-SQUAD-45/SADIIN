@@ -245,3 +245,47 @@ CREATE TRIGGER trigger_doenca_updated_at BEFORE UPDATE ON doenca
 
 CREATE TRIGGER trigger_servico_ubs_updated_at BEFORE UPDATE ON servico_ubs
     FOR EACH ROW EXECUTE FUNCTION atualizar_timestamp();
+
+-- ============================================================
+-- 8. TABELA: Indicadores Regionais (Issue #87 - Fase 2)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS indicador_regional (
+    id_indicador SERIAL PRIMARY KEY,
+    codigo_ibge VARCHAR(7) NOT NULL,
+    uf VARCHAR(2),
+    indicador VARCHAR(80) NOT NULL,
+    valor_numerico NUMERIC(14, 2),
+    valor_texto VARCHAR(255),
+    unidade VARCHAR(60),
+    periodo_referencia VARCHAR(120) NOT NULL,
+    fonte VARCHAR(120) NOT NULL,
+    payload JSONB,
+    coletado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uq_indicador_regional UNIQUE (codigo_ibge, indicador, periodo_referencia)
+);
+
+COMMENT ON TABLE indicador_regional IS 'Snapshots e indicadores regionais normalizados (CNES, IBGE, DEMAS) para histórico e fallback';
+
+CREATE INDEX IF NOT EXISTS idx_indicador_regional_codigo_ibge ON indicador_regional(codigo_ibge);
+CREATE INDEX IF NOT EXISTS idx_indicador_regional_coletado_em ON indicador_regional(coletado_em DESC);
+
+-- ============================================================
+-- 9. TABELA: Sincronizações de Fontes Externas (Issue #87)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS sincronizacao_fonte (
+    id_sincronizacao SERIAL PRIMARY KEY,
+    fonte VARCHAR(120) NOT NULL,
+    codigo_ibge VARCHAR(7),
+    iniciado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    finalizado_em TIMESTAMPTZ,
+    status VARCHAR(30) NOT NULL,
+    quantidade_registros INTEGER NOT NULL DEFAULT 0,
+    mensagem_erro TEXT,
+
+    CONSTRAINT chk_sincronizacao_status CHECK (status IN ('SUCESSO', 'PARCIAL', 'ERRO'))
+);
+
+COMMENT ON TABLE sincronizacao_fonte IS 'Auditoria de cargas ETL e atualizações de indicadores das APIs oficiais';
+
+CREATE INDEX IF NOT EXISTS idx_sincronizacao_fonte_iniciado_em ON sincronizacao_fonte(iniciado_em DESC);

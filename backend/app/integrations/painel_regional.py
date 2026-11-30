@@ -10,6 +10,7 @@ import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 
+from app.database.indicadores_backup import obter_painel_regional, salvar_painel_regional
 from app.integrations.indicadores_regionais import buscar_leitos_sus, buscar_populacao_municipio
 from app.integrations.units import buscar_todas_unidades_municipais, eh_unidade_basica
 
@@ -61,11 +62,48 @@ async def _leitos(uf: str, city_ibge: str) -> dict | None:
         return None
 
 
-async def montar_painel_regional(city_ibge: str, uf: str | None = None) -> dict:
+async def _persistir_backup(city_ibge: str, uf: str | None, painel: dict) -> None:
+    try:
+        await asyncio.to_thread(salvar_painel_regional, city_ibge, uf, painel)
+    except RuntimeError:
+        # DATABASE_URL não configurada (ambiente local sem PostgreSQL ou testes).
+        logger.debug("Backup em PostgreSQL ignorado para %s (DATABASE_URL ausente).", city_ibge)
+    except Exception as exc:  # noqa: BLE001 - falha no banco nunca derruba consulta online
+        logger.warning("Não foi possível salvar backup regional de %s no PostgreSQL: %s", city_ibge, exc)
+
+
+async def _recuperar_backup(city_ibge: str) -> dict | None:
+    try:
+        backup = await asyncio.to_thread(obter_painel_regional, city_ibge)
+    except RuntimeError:
+        return None
+    except Exception as exc:  # noqa: BLE001 - banco indisponível mantém resposta 503
+        logger.warning("Não foi possível ler backup regional de %s no PostgreSQL: %s", city_ibge, exc)
+        return None
+
+    if not backup:
+        return None
+
+    payload = dict(backup["payload"])
+    meta = dict(payload.get("meta") or {})
+    coletado_em = backup.get("coletado_em")
+    if coletado_em is not None:
+        meta["fetched_at"] = (
+            coletado_em.isoformat() if hasattr(coletado_em, "isoformat") else str(coletado_em)
+        )
+    meta["is_stale"] = True
+    payload["meta"] = meta
+    return payload
+
+
+async def montar_painel_regional(
+    city_ibge: str, uf: str | None = None, *, persistir: bool = True
+) -> dict:
     """Payload de `GET /dashboard/regional` no formato do `RegionalDashboardSchema`.
 
     `uf` só confirma o município: se não bater com a UF do código IBGE, gera `ValueError`.
-    Se as três fontes falharem, gera `FontesIndisponiveis`.
+    Se as três fontes falharem, tenta recuperar o último backup do PostgreSQL (`is_stale = true`)
+    antes de gerar `FontesIndisponiveis`.
     """
     unidades_res, populacao = await asyncio.gather(
         _unidades(city_ibge), buscar_populacao_municipio(city_ibge)
@@ -81,6 +119,9 @@ async def montar_painel_regional(city_ibge: str, uf: str | None = None) -> dict:
     leitos = await _leitos(uf_cidade, city_ibge) if uf_cidade else None
 
     if unidades_res is None and populacao is None and leitos is None:
+        backup = await _recuperar_backup(city_ibge)
+        if backup is not None:
+            return backup
         raise FontesIndisponiveis(city_ibge)
 
     unidades = unidades_res[1] if unidades_res else None
@@ -122,7 +163,7 @@ async def montar_painel_regional(city_ibge: str, uf: str | None = None) -> dict:
             leitos_caption = f"{_inteiro_br(leitos['hospitals'])} hospitais no município"
 
     agora = datetime.now(timezone.utc)
-    return {
+    painel = {
         "headline": {
             "kicker": f"REDE PÚBLICA SUS · {local.upper()}",
             "title": "Unidades de saúde do SUS ativas no município",
@@ -167,3 +208,6 @@ async def montar_painel_regional(city_ibge: str, uf: str | None = None) -> dict:
             "is_stale": unidades_res is None or populacao is None or leitos is None,
         },
     }
+    if persistir:
+        await _persistir_backup(city_ibge, uf_cidade, painel)
+    return painel
