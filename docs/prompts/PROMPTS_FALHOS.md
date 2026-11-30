@@ -106,26 +106,6 @@ Este documento registra os casos em que prompts de desenvolvimento geraram probl
 
 ---
 
-### FE-F11 — Geocodificação de CEP (`FE07 v1.0`): BrasilAPI retornava centroide de Brasília (Cruzeiro Velho) para CEPs do DF
-
-- **Data:** 30/11/2026
-- **Prompt Relacionado:** [`FE07-localizacao-gps-cep-mapa.md`](./FE07-localizacao-gps-cep-mapa.md)
-- **O que pedimos:** Resolver CEPs via BrasilAPI CEP v2 primeiro para obter latitude/longitude rapidamente, usando Nominatim apenas como fallback.
-- **O que veio (Problema):** Para CEPs de Regiões Administrativas do DF (ex.: `72620-400`, Recanto das Emas), a BrasilAPI (`open-cep`) retornou o centroide genérico de Brasília (`-15.77972, -47.92972`, localizado no Cruzeiro Velho). O rótulo mostrava *Recanto das Emas, Brasília - DF*, mas o pino no mapa caía no Cruzeiro e puxava a `UBS 2 Cruzeiro` em vez das UBS do Recanto das Emas.
-- **O que mudamos (`FE07 v1.1`):** Invertemos a prioridade em `backend/app/integrations/geocoding.py` para consultar o Nominatim primeiro usando logradouro e bairro vindos do ViaCEP (retornando coordenadas reais no Recanto das Emas: `-15.9162563, -48.0628814`) e deixando a BrasilAPI apenas como fallback. Adicionamos 4 testes automatizados em `backend/tests/test_geocoding.py`.
-
----
-
-### FE-F12 — Pinos duplicados no mapa Leaflet (`FE07 v1.0`): camada estática de pinos do protótipo sobreposta aos marcadores reais
-
-- **Data:** 30/11/2026
-- **Prompt Relacionado:** [`FE07-localizacao-gps-cep-mapa.md`](./FE07-localizacao-gps-cep-mapa.md)
-- **O que pedimos:** Corrigir o indicador "Você está aqui" duplicado no mapa interativo (`NearbyUnitsMap.tsx`).
-- **O que veio (Problema):** O `<span className="you">` duplicado foi removido, mas os 3 pinos estáticos (`pin-main`, `pin-second`, `pin-third`) herdados do protótipo sem mapa real continuaram renderizados por cima do container Leaflet. Visualmente os pinos pareciam duplicados e não acompanhavam o arraste/zoom do mapa.
-- **O que mudamos (`FE07 v1.1`):** Removemos a camada estática sobreposta de `NearbyUnitsMap.tsx` e passamos `title` e `alt` diretamente nos `<Marker>` reais do Leaflet, mantendo acessibilidade e o teste `NearbyUnitsMap.test.tsx`.
-
----
-
 ## Falhas Registradas na Integração Front ↔ Back (Responsável: Nícolas)
 
 ### INT-F01 — `contract:check` não testava o back-end real (`INT01 v1.0`)
@@ -239,3 +219,18 @@ Este documento registra os casos em que prompts de desenvolvimento geraram probl
 ---
 
 > **Back-end e IA:** As falhas de prompts das camadas de Back-end e IA serão registradas pelos respectivos responsáveis em suas branches.
+
+
+---
+
+## Falhas Registradas na implementação de Banco de Dados — Issue #44
+
+### DB-F01 — Primeira entrega do backup não integrada ao fluxo de doenças
+
+- **Data:** 30/11/2026
+- **Prompt relacionado:** [`DB01-backup-persistente-doencas.md`](./DB01-backup-persistente-doencas.md)
+- **O que foi pedido inicialmente:** “Banco de Dados: Realize o backup de atualizações para quando as APIs estiverem indisponíveis.”
+- **O que veio (problema), conforme revisão recebida:** os arquivos foram enviados na raiz em vez dos diretórios do backend; as funções `salvar_conteudo` e `obter_conteudo` não eram chamadas pelo fluxo de `doencas.py`; `schema.sql` e `connection.py` foram duplicados na raiz; os testes mencionados não foram incluídos; e o uso síncrono do `psycopg` dentro de rotas assíncronas poderia bloquear o event loop.
+- **Como o pedido foi refinado:** o prompt DB01 passou a exigir integração após `_baixar_pagina`, fallback em `conteudo_da_pagina`, uso de `asyncio.to_thread`, organização dos arquivos dentro de `backend/`, testes com `conectar_banco` simulado e preservação das issues #42 e #43.
+- **Lição:** não basta criar funções de persistência; é necessário conectá-las ao caminho real de leitura, testar os cenários de falha e conferir o diff para garantir que os arquivos estejam nos diretórios corretos e que o escopo de outras issues seja preservado.
+- **Status da correção:** critérios registrados; validar no repositório e executar os testes antes de marcar a issue como concluída.
