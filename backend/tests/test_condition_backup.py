@@ -23,6 +23,8 @@ class BancoFalso:
     def execute(self, sql, parametros):
         if "INSERT INTO condition_content_backup" in sql:
             slug, content, source_url = parametros
+            # psycopg recebe Jsonb(obj) no INSERT; ao ler JSONB, devolve dict.
+            content = getattr(content, "obj", content)
             self.armazenamento[slug] = {
                 "content": content,
                 "source_url": source_url,
