@@ -17,10 +17,7 @@ Os números abaixo foram extraídos diretamente dos logs de execução (`input_t
 | 02/11/2026 | [`FE05`](./prompts/FE05-mappers-mapa-leaflet-contrato.md) — Fases 4, 5 e 6 | Camada de mappers, mapa interativo Leaflet, gráfico Recharts (`US-04.4`), contrato `/api/v1` e 47 testes Vitest | 35 | 1.851.947 | 108.904 | 1.960.851 |
 | 24/11/2026 | [`FE06`](./prompts/FE06-filtro-ubs-acessibilidade-ux-portugal.md) — Cards 4 e 6 | Filtro de UBS por UF/município, `rooms: null`, escala proporcional, acessibilidade `A/A+/A++`, UI/UX SNS 24/Infarmed e 61 testes Vitest | 47 | 829.291 | 39.755 | 869.046 |
 | 25/11/2026 | [`FE06`](./prompts/FE06-filtro-ubs-acessibilidade-ux-portugal.md) `v1.3` — Revisão do PR #67 | Remoção de dados não confirmados do resumo do medicamento, guia de atendimento com emergências (192 primeiro), escala de fonte `A/A+/A++` corrigida, cabeçalho e celular, `formatDisplayName` e 63 testes Vitest | 49 | 1.330.955 | 36.779 | 1.367.734 |
-| 30/11/2026 | [`FE07`](./prompts/FE07-localizacao-gps-cep-mapa.md) `v1.1` — Issue #76 (`fix/gps-location-bugs`) | Correção de GPS (`/locations/resolve`, `enableHighAccuracy`), busca por CEP/bairro (`/locations/geocode` com ViaCEP + Nominatim), consistência Home ↔ UBS (`/ubs`), remoção de pinos duplicados no Leaflet e 4 novos testes `pytest` (76 `pytest` + 69 `vitest`) | 6 *(Antigravity / Gemini 4)* | N/D* | N/D* | N/D* |
 | **Total Front-end (Fases 0 a 6 + Cards 4 e 6 + revisão do PR #67)** | — | — | **307** | **5.922.249** | **400.746** | **6.322.995** |
-
-> *\*Nota sobre `FE07`:* sessão executada no **Antigravity (Gemini 4)** sem exportação direta de `input_tokens`/`output_tokens` por chamada; por isso não foi somada artificialmente ao total numérico auditado das sessões anteriores.
 
 ---
 
@@ -46,3 +43,11 @@ Os números abaixo foram extraídos diretamente dos logs de execução (`input_t
 > **INT03:** mesma sessão do INT01 e do INT02. A parte do INT03 (com a revisão do Kanban) é a diferença, cerca de 208 mil tokens. Consumo do plano Pro: cerca de 57% do limite de 5 horas e 18% do limite semanal.
 
 > **INT04:** mesma sessão dos anteriores. A parte do INT04 (com a revisão do PR #67) é a diferença, cerca de 173 mil tokens. Consumo do plano Pro: cerca de 28% do limite de 5 horas e 26% do limite semanal.
+
+### Registro da issue #44 — DB01 (30/11/2026)
+
+| Data | Prompt / Etapa | Escopo | Interações / Tokens medidos | Ferramenta / Plano | Custo monetário de IA |
+|---|---|---|---|---|---|
+| 30/11/2026 | [`DB01`](./prompts/DB01-backup-persistente-doencas.md) | Especificação e revisão da implementação de backup persistente de conteúdo de doenças (PostgreSQL), fallback quando o gov.br falhar, testes e organização dos arquivos | Não disponibilizado nos dados desta sessão | ChatGPT; plano e métricas detalhadas não informados | **Não mensurável com os dados disponíveis** |
+
+> **Nota de transparência:** não foram fornecidos logs de `input_tokens`, `output_tokens`, consumo de créditos ou preço por chamada para esta atividade. Portanto, nenhum total de tokens nem valor em reais foi estimado. “Não mensurável” não significa custo zero. Se a equipe tiver acesso ao painel de uso/exportação da ferramenta, substitua esta observação pelos números reais.
