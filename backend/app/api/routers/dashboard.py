@@ -8,7 +8,7 @@ from xml.etree import ElementTree
 import httpx
 from fastapi import APIRouter, Query, Request
 
-from app.api.responses import api_error, source_unavailable
+from app.api.responses import api_error
 from app.api.routers.medications import public_medication
 from app.integrations import doencas
 from app.integrations.anvisa import (
@@ -19,6 +19,7 @@ from app.integrations.anvisa import (
 )
 from app.integrations.geocoding import municipio_por_coordenadas
 from app.integrations.noticias import noticias_para_home
+from app.integrations.painel_regional import FontesIndisponiveis, montar_painel_regional
 from app.search.fuzzy import fuzzy_threshold, normalize_search_text, similarity
 from app.integrations.units import (
     buscar_todas_unidades_municipais,
@@ -256,11 +257,25 @@ async def global_search(
 
 
 @router.get("/dashboard/regional")
-async def regional_dashboard():
-    return source_unavailable(
-        "/dashboard/regional",
-        "O e-SUS APS não disponibiliza indicadores regionais por esta API pública sem integração autorizada.",
-    )
+async def regional_dashboard(
+    uf: str | None = Query(None, min_length=2, max_length=2, pattern=r"^[A-Za-z]{2}$"),
+    city_ibge: str = Query(DEFAULT_CITY_IBGE, min_length=7, max_length=7, pattern=r"^\d{7}$"),
+):
+    """Indicadores reais da Home (issue #85): CNES + IBGE Censo 2022 + leitos SUS do DEMAS.
+
+    Fonte que falhar vira `null` com `meta.is_stale = true`; só responde 503 se as três falharem.
+    """
+    try:
+        return await montar_painel_regional(city_ibge, uf)
+    except FontesIndisponiveis:
+        return api_error(
+            503,
+            "SOURCE_UNAVAILABLE",
+            "CNES, IBGE e DEMAS estão indisponíveis no momento. Tente novamente em instantes.",
+            "/dashboard/regional",
+        )
+    except ValueError as exc:
+        return api_error(422, "VALIDATION_ERROR", str(exc), "/dashboard/regional")
 
 
 @router.get("/news")

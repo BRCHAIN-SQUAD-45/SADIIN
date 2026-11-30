@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 async def _aquecer_caches() -> None:
     """Carrega em segundo plano o que a primeira busca precisaria esperar (~20-30 s)."""
     from app.integrations.anvisa import _indice, _load_records
+    from app.integrations.indicadores_regionais import buscar_leitos_sus
     from app.integrations.units import buscar_todas_unidades_municipais
 
     cidade = os.getenv("SADIIN_DEFAULT_CITY_IBGE", "3550308")
@@ -28,6 +29,9 @@ async def _aquecer_caches() -> None:
     for nome, resultado in zip(("ANVISA", "CNES"), resultados):
         if isinstance(resultado, BaseException):
             logger.warning("Aquecimento do cache %s falhou (fica para a 1ª busca): %s", nome, resultado)
+    if not isinstance(resultados[1], BaseException):
+        # Leitos do DEMAS da UF padrão: a 1ª consulta leva dezenas de segundos (#85).
+        await buscar_leitos_sus(resultados[1][0]["uf"])
     logger.info("Caches aquecidos")
 
 
