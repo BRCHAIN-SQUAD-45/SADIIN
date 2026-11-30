@@ -297,3 +297,13 @@ export const SourceItemSchema = z.object({
 });
 
 export const SourceListSchema = z.array(SourceItemSchema);
+
+/** Geocodificação por CEP ou bairro/endereço (`GET /locations/geocode`). */
+export const GeocodeLocationSchema = z.object({
+  ibgeCode: z.string(),
+  uf: z.string(),
+  cityName: z.string(),
+  lat: z.number(),
+  lng: z.number(),
+  label: z.string(),
+});

@@ -1,14 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { z } from 'zod';
 import { useCities, useLocationSelection, useStates } from '../../features/location/useLocation';
 import { useGeolocation } from '../../hooks/useGeolocation';
+import { apiGet } from '../../api/client';
+import { geocodeLocation } from '../../api/endpoints';
 import { Icon } from '../ui/Icon';
+
+/** Schema para resposta de /locations/resolve */
+const ResolveLocationSchema = z.object({
+  ibgeCode: z.string(),
+  uf: z.string(),
+  cityName: z.string(),
+});
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const { location, selectLocation } = useLocationSelection();
   const [draftUf, setDraftUf] = useState(location.uf);
+  const [cepInput, setCepInput] = useState('');
+  const [cepLoading, setCepLoading] = useState(false);
+  const [cepError, setCepError] = useState('');
   const statesQuery = useStates();
   const citiesQuery = useCities(draftUf);
   const geo = useGeolocation();
@@ -68,19 +81,73 @@ export function Header() {
   // "Fechar" só fecha o painel: trocar de estado sem escolher a cidade não altera a localização.
   const handleClosePicker = () => {
     setDraftUf(location.uf);
+    setCepError('');
     setPickerOpen(false);
+  };
+
+  const handleCepSearch = async () => {
+    const query = cepInput.trim();
+    if (query.length < 2) return;
+    setCepLoading(true);
+    setCepError('');
+    try {
+      const resolved = await geocodeLocation(query);
+      selectLocation({
+        uf: resolved.uf,
+        cityName: resolved.cityName,
+        ibgeCode: resolved.ibgeCode,
+        lat: resolved.lat,
+        lng: resolved.lng,
+        label: resolved.label,
+      });
+      setCepInput('');
+      setPickerOpen(false);
+      if (routeLocation.pathname.startsWith('/unidades/')) {
+        navigate('/unidades', { replace: true });
+      }
+    } catch {
+      setCepError('CEP ou endereço não encontrado. Verifique e tente novamente.');
+    } finally {
+      setCepLoading(false);
+    }
   };
 
   const handleUseCurrentLocation = () => {
     geo.request(
       (coords) => {
-        selectLocation({
-          ...location,
-          lat: coords.lat,
-          lng: coords.lng,
-          label: 'Localização atual',
-        });
-        setPickerOpen(false);
+        console.log('[GPS Header] Coordenadas recebidas do navegador:', coords);
+
+        // Issue #76: Resolver GPS → município (ibgeCode, uf, cityName)
+        // Faz a requisição SEM async/await para não quebrar o callback do GPS
+        apiGet('GET /locations/resolve', '/locations/resolve', ResolveLocationSchema, {
+          params: { lat: coords.lat, lng: coords.lng },
+        })
+          .then((resolved) => {
+            console.log('[GPS Header] Localização resolvida:', resolved);
+            const changedCity = resolved.ibgeCode !== location.ibgeCode;
+            selectLocation({
+              lat: coords.lat,
+              lng: coords.lng,
+              ibgeCode: resolved.ibgeCode,
+              uf: resolved.uf,
+              cityName: resolved.cityName,
+              label: `${resolved.cityName}, ${resolved.uf}`,
+            });
+            setPickerOpen(false);
+            if (changedCity && routeLocation.pathname.startsWith('/unidades/')) {
+              navigate('/unidades', { replace: true });
+            }
+          })
+          .catch((error) => {
+            console.warn('[GPS Header] Falha ao resolver localização:', error);
+            selectLocation({
+              ...location,
+              lat: coords.lat,
+              lng: coords.lng,
+              label: 'Localização atual',
+            });
+            setPickerOpen(false);
+          });
       },
       () => {
         // Permissão negada: mantém o popover aberto para seleção manual (caso de borda 1.1).
@@ -153,6 +220,62 @@ export function Header() {
 
         {pickerOpen && (
           <div className="location-popover" role="dialog" aria-label="Selecionar cidade e estado">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleCepSearch();
+              }}
+            >
+              <label>
+                CEP OU BAIRRO
+                <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                  <input
+                    type="text"
+                    aria-label="CEP ou bairro"
+                    placeholder="Ex.: 72600-000"
+                    value={cepInput}
+                    onChange={(e) => {
+                      setCepInput(e.target.value);
+                      if (cepError) setCepError('');
+                    }}
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      padding: '7px 10px',
+                      border: '1px solid #d7e5e2',
+                      borderRadius: 6,
+                      fontSize: 'var(--fs-9)',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={cepLoading || cepInput.trim().length < 2}
+                    style={{
+                      padding: '7px 10px',
+                      borderRadius: 6,
+                      border: '1px solid #d7e5e2',
+                      background: '#f6faf9',
+                      color: '#0a8172',
+                      fontWeight: 600,
+                      fontSize: 'var(--fs-8)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {cepLoading ? '…' : 'Buscar'}
+                  </button>
+                </div>
+              </label>
+            </form>
+
+            {cepError && (
+              <p
+                role="alert"
+                style={{ fontSize: 'var(--fs-8)', color: '#8b4a4e', margin: '4px 0 0' }}
+              >
+                {cepError}
+              </p>
+            )}
+
             <label>
               ESTADO (UF)
               <select

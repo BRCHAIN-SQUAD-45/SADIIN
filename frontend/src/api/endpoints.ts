@@ -5,6 +5,7 @@ import {
   CityListSchema,
   ConditionDetailSchema,
   ConditionPageSchema,
+  GeocodeLocationSchema,
   HealthSchema,
   MedicationDetailSchema,
   MedicationPageSchema,
@@ -108,6 +109,8 @@ export const getNearbyUnits = (params: NearbyQuery, signal?: AbortSignal) =>
 export interface UnitsQuery {
   q?: string;
   city_ibge?: string;
+  lat?: number;
+  lng?: number;
   page?: number;
   page_size?: number;
 }
@@ -157,6 +160,12 @@ export const getCitiesByState = (uf: string, signal?: AbortSignal) =>
     CityListSchema,
     { signal },
   );
+
+export const geocodeLocation = (q: string, signal?: AbortSignal) =>
+  apiGet('GET /locations/geocode', '/locations/geocode', GeocodeLocationSchema, {
+    params: { q },
+    signal,
+  });
 
 export interface RegionalQuery {
   uf?: string;

@@ -25,7 +25,6 @@ from app.integrations.units import (
     CNES_PAGE_LIMIT,
     CNES_SOURCE,
     buscar_todas_unidades_municipais,
-    buscar_unidades_municipais,
     distancia_metros,
     eh_unidade_basica,
     metadados_cnes,
@@ -74,7 +73,7 @@ async def list_units(
 
     offset = (page - 1) * page_size
     try:
-        city, units = await buscar_unidades_municipais(city_ibge, page_size, offset)
+        city, units = await buscar_todas_unidades_municipais(city_ibge)
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("Falha na consulta de estabelecimentos CNES: %s", exc)
         return api_error(502, "UPSTREAM_UNAVAILABLE", "Não foi possível consultar os estabelecimentos no CNES.", "/ubs")
@@ -88,19 +87,29 @@ async def list_units(
             or needle in str(unit.get("razao_social") or "").casefold()
             or needle in unidade_endereco(unit).casefold()
         ]
-    # Unidades básicas (UBS/AMA/USF) primeiro; depois ordem alfabética.
-    ranked = [
-        (not eh_unidade_basica(unit), summary["name"].casefold(), summary)
-        for unit in units
-        if (summary := unidade_resumo(unit, city)) is not None
-    ]
-    ranked.sort(key=lambda item: item[:2])
-    summaries = [summary for _, _, summary in ranked]
+    # Unidades básicas (UBS/AMA/USF) primeiro; com GPS, por distância; sem GPS, ordem alfabética
+    # (mesma base e critério do GET /ubs/nearby para consistência entre Home e aba de UBS).
+    ranked = []
+    for unit in units:
+        summary = unidade_resumo(unit, city)
+        if summary is None:
+            continue
+        if lat is not None and lng is not None:
+            summary["distance_m"] = distancia_metros(lat, lng, summary["lat"], summary["lng"])
+        ranked.append((not eh_unidade_basica(unit), summary))
+    ranked.sort(
+        key=lambda item: (
+            item[0],
+            item[1].get("distance_m", float("inf")),
+            item[1]["name"].casefold(),
+        )
+    )
+    summaries = [summary for _, summary in ranked]
     return {
-        "items": summaries[:page_size],
+        "items": summaries[offset : offset + page_size],
         "page": page,
         "page_size": page_size,
-        "total": None,
+        "total": len(summaries),
         "meta": metadados_cnes(),
     }
 
