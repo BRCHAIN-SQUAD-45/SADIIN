@@ -50,9 +50,9 @@ describe('Fase 2 — Layout global + Home idênticos ao protótipo', () => {
       await screen.findByText('Campanha contra a gripe é ampliada para toda a população'),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText('Casos de dengue apresentam queda na sua região'),
+      await screen.findByText('Estabelecimentos ativos que atendem o SUS na sua região'),
     ).toBeInTheDocument();
-    expect(screen.getByText('−18,4%')).toBeInTheDocument();
+    expect(screen.getByText('225 hospitais')).toBeInTheDocument();
     expect(await screen.findByText('DATASUS')).toBeInTheDocument();
     expect(screen.getByText('RNDS')).toBeInTheDocument();
 

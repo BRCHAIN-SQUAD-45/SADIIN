@@ -1,9 +1,9 @@
-# Prompt FE08 — Seção "Saúde em Dados" com Indicadores Regionais Reais na Home (#46)
+# Prompt FE08 — Seção "Saúde em Dados" com Indicadores Regionais Reais na Home (#86)
 
 - **Responsável:** Lia (`@LiaCost`)
-- **Versão:** `v1.0`
+- **Versão:** `v1.1`
 - **Data:** 30/11/2026
-- **Issue Relacionada:** [#46](https://github.com/BRCHAIN-SQUAD-45/SADIIN/issues/46) (branch `feat/saude-em-dados-home`)
+- **Issue Relacionada:** [#86](https://github.com/BRCHAIN-SQUAD-45/SADIIN/issues/86) (branch `feat/saude-em-dados-home`)
 
 ---
 
@@ -29,3 +29,4 @@
 ## Histórico de Evolução
 
 - **`v1.0`:** Evolução do schema `RegionalDashboardSchema`, atualização visual da seção "Saúde em Dados" na `HomePage.tsx` com remoção do botão inativo, cenário MSW dinâmico por UF/município e 1 novo teste em `integration.test.tsx` (70/70 testes Vitest passando, 0 erros/avisos de lint).
+- **`v1.1`:** Revisão do PR #88: correção da referência da issue (`#86`), atualização dos mocks de DF (`5.564` leitos SUS) e SP (`17.778` leitos SUS, `11.451.999` hab.) com dados reais validados no PR #89 e remoção do card fictício de dengue/variação fora do DF.
