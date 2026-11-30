@@ -153,7 +153,7 @@ export function mapUnitMetricsToKpiView(metrics: UnitMetrics): UnitKpiView {
   };
 }
 
-export interface AttendanceBarView {
+interface AttendanceBarView {
   date: string;
   weekdayLabel: string;
   attendances: number;

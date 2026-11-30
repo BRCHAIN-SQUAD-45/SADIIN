@@ -46,7 +46,7 @@ const EnvSchema = z.object({
   ),
 });
 
-export type Env = z.infer<typeof EnvSchema> & {
+type Env = z.infer<typeof EnvSchema> & {
   /** Base efetiva das rotas da API, já com `/api/v1`. */
   apiBaseUrl: string;
   isMock: boolean;

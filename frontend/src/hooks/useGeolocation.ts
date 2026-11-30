@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 
-export type GeoStatus = 'idle' | 'loading' | 'granted' | 'denied' | 'unavailable';
+type GeoStatus = 'idle' | 'loading' | 'granted' | 'denied' | 'unavailable';
 
-export interface GeoCoords {
+interface GeoCoords {
   lat: number;
   lng: number;
   /** Precisão estimada pelo navegador em metros (valores altos indicam localização por IP). */

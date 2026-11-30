@@ -246,16 +246,6 @@ class AnvisaCatalogTests(unittest.TestCase):
             patch.object(
                 dashboard, "sugerir_indicacoes", new=AsyncMock(return_value=[])
             ),
-            patch.object(
-                dashboard,
-                "metadados_cnes",
-                return_value={
-                    "source": "CNES",
-                    "fetched_at": "2025-01-01T00:00:00Z",
-                    "is_estimate": False,
-                    "is_stale": False,
-                },
-            ),
         ):
             with TestClient(app) as client:
                 response = client.get(

@@ -1,7 +1,7 @@
 import { setupWorker } from 'msw/browser';
 import { handlers } from './handlers';
 
-export const worker = setupWorker(...handlers);
+const worker = setupWorker(...handlers);
 
 /** Inicia o MSW no navegador (apenas em VITE_DATA_MODE=mock). */
 export function startMockWorker() {

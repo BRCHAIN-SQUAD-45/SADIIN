@@ -147,7 +147,6 @@ export function HomePage() {
     setGpsAccuracyNotice('');
     geo.request(
       (coords) => {
-        console.log('[GPS HomePage] Coordenadas recebidas do navegador:', coords);
         if (coords.accuracy && coords.accuracy > 10_000) {
           const approxKm = Math.round(coords.accuracy / 1000);
           setGpsAccuracyNotice(
@@ -162,7 +161,6 @@ export function HomePage() {
           params: { lat: coords.lat, lng: coords.lng },
         })
           .then((resolved) => {
-            console.log('[GPS HomePage] Localização resolvida:', resolved);
             const resolvedLabel = `${resolved.cityName}, ${resolved.uf}`;
             setPlaceInput(resolvedLabel);
             selectLocation({
