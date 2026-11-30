@@ -365,13 +365,29 @@ function UnitDetailContent({
                   <Icon name="people" />
                 </span>
                 <div>
-                  <small>ATENDIMENTOS ESTE MÊS</small>
+                  <small>
+                    {metrics.is_partial
+                      ? 'PROCEDIMENTOS REGISTRADOS (SIA)'
+                      : 'ATENDIMENTOS ESTE MÊS'}
+                  </small>
                   <strong>{formatInt(metrics.attendances_month)}</strong>
                   <p>
-                    <b>
-                      <Icon name="trend" size={13} /> {formatPct(metrics.attendances_delta_pct)}
-                    </b>{' '}
-                    vs. mês anterior
+                    {metrics.is_partial ? (
+                      // A API pública do SIA devolve só parte dos procedimentos: não é o total da UBS.
+                      <>
+                        Dados parciais
+                        {metrics.reference_month
+                          ? ` · ref. ${metrics.reference_month.slice(5, 7)}/${metrics.reference_month.slice(0, 4)}`
+                          : ''}
+                      </>
+                    ) : (
+                      <>
+                        <b>
+                          <Icon name="trend" size={13} /> {formatPct(metrics.attendances_delta_pct)}
+                        </b>{' '}
+                        vs. mês anterior
+                      </>
+                    )}
                   </p>
                 </div>
               </article>
@@ -382,7 +398,11 @@ function UnitDetailContent({
                 </span>
                 <div>
                   <small>TEMPO MÉDIO DE ESPERA</small>
-                  <strong>{metrics.avg_wait_minutes} min</strong>
+                  <strong>
+                    {metrics.avg_wait_minutes !== null
+                      ? `${metrics.avg_wait_minutes} min`
+                      : 'Não informado'}
+                  </strong>
                   <p>
                     {metrics.meta.is_estimate
                       ? 'Estimativa baseada em histórico'
@@ -414,7 +434,11 @@ function UnitDetailContent({
                 </span>
                 <div>
                   <small>COBERTURA CADASTRADA</small>
-                  <strong>{formatInt(metrics.registered_coverage)}</strong>
+                  <strong>
+                    {metrics.registered_coverage !== null
+                      ? formatInt(metrics.registered_coverage)
+                      : 'Não informado'}
+                  </strong>
                   <p>Pessoas na área atendida</p>
                 </div>
               </article>
@@ -478,7 +502,9 @@ function UnitDetailContent({
             </div>
             <div className="operation-row">
               <span>Capacidade de atendimento</span>
-              <strong>{metrics ? `${metrics.capacity_pct}%` : 'Não informado'}</strong>
+              <strong>
+                {metrics?.capacity_pct != null ? `${metrics.capacity_pct}%` : 'Não informado'}
+              </strong>
             </div>
             <div className="capacity">
               <i style={{ width: `${metrics?.capacity_pct ?? 0}%` }} />

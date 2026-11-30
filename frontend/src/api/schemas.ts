@@ -149,11 +149,15 @@ export const UnitDetailSchema = UnitSummarySchema.extend({
 export const UnitMetricsSchema = z.object({
   attendances_month: z.number().int().nonnegative(),
   attendances_delta_pct: z.number(),
-  avg_wait_minutes: z.number().nonnegative(),
+  /** `null` = a fonte oficial não informa (mostrar "Não informado", nunca 0). */
+  avg_wait_minutes: z.number().nonnegative().nullable(),
   movement_level: z.enum(['baixo', 'moderado', 'alto']),
-  capacity_pct: z.number().min(0).max(100),
+  capacity_pct: z.number().min(0).max(100).nullable(),
   best_time_hint: z.string(),
-  registered_coverage: z.number().int().nonnegative(),
+  registered_coverage: z.number().int().nonnegative().nullable(),
+  /** Mês de referência do SIA ("AAAA-MM") e se o número é parcial. */
+  reference_month: z.string().nullish(),
+  is_partial: z.boolean().optional(),
   meta: ProvenanceMetaSchema,
 });
 
