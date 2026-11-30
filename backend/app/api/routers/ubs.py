@@ -254,17 +254,25 @@ async def get_unit_metrics(cnes: str):
             by_competence[competence] = by_competence.get(competence, 0) + int(
                 float(row.get("qt_procedimento") or 0)
             )
-    current = max(by_competence.values(), default=0)
-    previous = sorted(by_competence.values())[-2] if len(by_competence) > 1 else current
+    # Último mês publicado e o anterior, POR DATA (antes usava o maior e o 2º maior valor do ano).
+    meses = sorted(by_competence)
+    ultimo = meses[-1] if meses else None
+    current = by_competence[ultimo] if ultimo else 0
+    previous = by_competence[meses[-2]] if len(meses) > 1 else None
     delta = ((current - previous) / previous * 100) if previous else 0
     return {
         "attendances_month": current,
         "attendances_delta_pct": round(delta, 1),
-        "avg_wait_minutes": 0,
+        # Mês de referência do SIA (publicado com ~5 meses de atraso) e aviso: a API pública
+        # devolve 1 procedimento por consulta, então o número é parcial, não o total da UBS.
+        "reference_month": f"{ultimo // 100:04d}-{ultimo % 100:02d}" if ultimo else None,
+        "is_partial": True,
+        # Sem fonte oficial para estes três: null ("Não informado"), nunca 0 inventado.
+        "avg_wait_minutes": None,
         "movement_level": "alto" if current >= 1000 else "moderado" if current >= 300 else "baixo",
-        "capacity_pct": 0,
+        "capacity_pct": None,
         "best_time_hint": "A produção oficial não informa o melhor horário de atendimento.",
-        "registered_coverage": 0,
+        "registered_coverage": None,
         "meta": metadados_cnes_recursos(),
     }
 

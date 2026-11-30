@@ -125,7 +125,7 @@ export interface UnitKpiView {
   waitMinutesLabel: string;
   waitCaption: string;
   movementLabel: string;
-  capacityPct: number;
+  capacityPct: number | null;
   bestTimeHint: string;
   coverageFormatted: string;
   isEstimate: boolean;
@@ -136,14 +136,18 @@ export function mapUnitMetricsToKpiView(metrics: UnitMetrics): UnitKpiView {
   return {
     attendancesFormatted: formatInt(metrics.attendances_month),
     attendancesDeltaFormatted: formatPct(metrics.attendances_delta_pct),
-    waitMinutesLabel: `${metrics.avg_wait_minutes} min`,
+    waitMinutesLabel:
+      metrics.avg_wait_minutes !== null ? `${metrics.avg_wait_minutes} min` : 'Não informado',
     waitCaption: metrics.meta.is_estimate
       ? 'Estimativa baseada em histórico'
       : 'Estimativa para hoje',
     movementLabel: formatMovementLabel(metrics.movement_level),
     capacityPct: metrics.capacity_pct,
     bestTimeHint: metrics.best_time_hint,
-    coverageFormatted: formatInt(metrics.registered_coverage),
+    coverageFormatted:
+      metrics.registered_coverage !== null
+        ? formatInt(metrics.registered_coverage)
+        : 'Não informado',
     isEstimate: metrics.meta.is_estimate,
     isStale: metrics.meta.is_stale,
   };
