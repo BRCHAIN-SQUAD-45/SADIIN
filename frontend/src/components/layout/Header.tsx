@@ -116,15 +116,12 @@ export function Header() {
     geo.request(
       (coords) => {
         console.log('[GPS Header] Coordenadas recebidas do navegador:', coords);
-        
+
         // Issue #76: Resolver GPS → município (ibgeCode, uf, cityName)
         // Faz a requisição SEM async/await para não quebrar o callback do GPS
-        apiGet(
-          'GET /locations/resolve',
-          '/locations/resolve',
-          ResolveLocationSchema,
-          { params: { lat: coords.lat, lng: coords.lng } }
-        )
+        apiGet('GET /locations/resolve', '/locations/resolve', ResolveLocationSchema, {
+          params: { lat: coords.lat, lng: coords.lng },
+        })
           .then((resolved) => {
             console.log('[GPS Header] Localização resolvida:', resolved);
             const changedCity = resolved.ibgeCode !== location.ibgeCode;
@@ -271,7 +268,10 @@ export function Header() {
             </form>
 
             {cepError && (
-              <p role="alert" style={{ fontSize: 'var(--fs-8)', color: '#8b4a4e', margin: '4px 0 0' }}>
+              <p
+                role="alert"
+                style={{ fontSize: 'var(--fs-8)', color: '#8b4a4e', margin: '4px 0 0' }}
+              >
                 {cepError}
               </p>
             )}

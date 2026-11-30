@@ -134,7 +134,9 @@ export function HomePage() {
         label: resolved.label,
       });
     } catch {
-      setPlaceError('CEP ou endereço não encontrado. Tente informar um CEP válido (ex.: 72600-000).');
+      setPlaceError(
+        'CEP ou endereço não encontrado. Tente informar um CEP válido (ex.: 72600-000).',
+      );
     } finally {
       setPlaceLoading(false);
     }
@@ -153,15 +155,12 @@ export function HomePage() {
           );
         }
         setPlaceInput('Localização atual');
-        
+
         // Issue #76: Resolver GPS → município (ibgeCode, uf, cityName)
         // Faz a requisição SEM async/await para não quebrar o callback do GPS
-        apiGet(
-          'GET /locations/resolve',
-          '/locations/resolve',
-          ResolveLocationSchema,
-          { params: { lat: coords.lat, lng: coords.lng } }
-        )
+        apiGet('GET /locations/resolve', '/locations/resolve', ResolveLocationSchema, {
+          params: { lat: coords.lat, lng: coords.lng },
+        })
           .then((resolved) => {
             console.log('[GPS HomePage] Localização resolvida:', resolved);
             const resolvedLabel = `${resolved.cityName}, ${resolved.uf}`;
