@@ -4,6 +4,7 @@ import { ApiError, codeFromStatus } from './client';
 import {
   CityListSchema,
   PortalMetaSchema,
+  RegionalDashboardSchema,
   UnitDetailSchema,
   UnitPageSchema,
   UnitStaffSchema,
@@ -218,5 +219,51 @@ describe('Status de funcionamento e datas', () => {
     });
     expect(chart.bars[0]?.heightPct).toBe(50);
     expect(chart.bars[1]?.heightPct).toBe(100);
+  });
+
+  it('aceita /dashboard/regional real (CNES + IBGE + DEMAS) sem série temporal e com valor nulo', () => {
+    const realDashboard = {
+      headline: {
+        kicker: 'REDE PÚBLICA SUS · BRASÍLIA (DF)',
+        title: 'Estabelecimentos ativos que atendem o SUS na sua região',
+        value_label: '176 unidades',
+        delta_pct: null,
+        comparison_label: 'População de referência: 2.817.381 habitantes (Censo 2022)',
+        series: [],
+        source_label: 'CNES / DEMAS / IBGE',
+        reference_period: 'Censo 2022 · CNES atual',
+        updated_label: 'Atualizado hoje',
+      },
+      stats: [
+        {
+          key: 'primary_care_units',
+          label: 'REDE DE ATENÇÃO BÁSICA (UBS)',
+          value: '176',
+          caption: 'Unidades básicas ativas no município',
+          source_label: 'CNES',
+          tone: 'green' as const,
+        },
+        {
+          key: 'sus_beds',
+          label: 'LEITOS HOSPITALARES SUS',
+          value: null,
+          caption: 'Fonte temporariamente indisponível',
+          source_label: 'DEMAS',
+          tone: 'amber' as const,
+        },
+      ],
+      meta: {
+        source: 'CNES / DEMAS / IBGE',
+        fetched_at: '2026-11-30T15:00:00+00:00',
+        is_estimate: false,
+        is_stale: true,
+      },
+    };
+    const parsed = RegionalDashboardSchema.safeParse(realDashboard);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.headline.series).toEqual([]);
+      expect(parsed.data.stats[1]?.value).toBeNull();
+    }
   });
 });
