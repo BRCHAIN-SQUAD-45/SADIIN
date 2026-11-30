@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException
+import httpx
+from fastapi import APIRouter, HTTPException, Query
 from app.integrations.ibge import IbgeConector
-from app.integrations.geocoding import municipio_por_coordenadas
+from app.integrations.geocoding import localizacao_por_consulta, municipio_por_coordenadas
 
 router = APIRouter()
 
@@ -30,7 +31,25 @@ async def resolve_location(lat: float, lng: float):
         )
     
     return {
-        "ibgeCode": result["codigo_ibge"],
+        "ibgeCode": result["ibge_code"],  # ✅ Corrigido
         "uf": result["uf"],
-        "cityName": result["municipio"]
+        "cityName": result["name"]        # ✅ Corrigido
     }
+
+
+@router.get("/geocode")
+async def geocode_location(
+    q: str = Query(..., min_length=2, max_length=120, description="CEP (ex.: 72600-000) ou bairro/endereço"),
+):
+    """Resolve CEP ou bairro/endereço para coordenadas + município IBGE."""
+    try:
+        return await localizacao_por_consulta(q)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível consultar o serviço de localização no momento.",
+        ) from exc

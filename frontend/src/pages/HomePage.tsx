@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { z } from 'zod';
 import type { SearchType } from '../api/types';
-import { apiClient } from '../api/client';
+import { apiGet } from '../api/client';
+import { geocodeLocation } from '../api/endpoints';
 import { NearbyUnitsMap } from '../components/map/NearbyUnitsMap';
 import { DidYouMean } from '../components/search/DidYouMean';
 import { foiCorrigido } from '../utils/busca';
@@ -36,6 +38,13 @@ const SEARCH_TABS: { id: string; label: string; apiType: SearchType }[] = [
 
 const POPULAR_SEARCHES = ['Dengue', 'Dipirona', 'Vacina da gripe', 'Dor de cabeça'] as const;
 
+/** Schema para resposta de /locations/resolve */
+const ResolveLocationSchema = z.object({
+  ibgeCode: z.string(),
+  uf: z.string(),
+  cityName: z.string(),
+});
+
 /** Título da notícia com link para a página oficial (abre em nova aba). Sem URL, só texto. */
 function NewsLink({ url, children }: { url?: string; children: ReactNode }) {
   if (!url) return <>{children}</>;
@@ -54,7 +63,15 @@ export function HomePage() {
 
   const { location, selectLocation } = useLocationSelection();
   const [placeInput, setPlaceInput] = useState(location.label);
+  const [placeLoading, setPlaceLoading] = useState(false);
+  const [placeError, setPlaceError] = useState('');
+  const [gpsAccuracyNotice, setGpsAccuracyNotice] = useState('');
   const geo = useGeolocation();
+
+  useEffect(() => {
+    setPlaceInput(location.label);
+    setPlaceError('');
+  }, [location.label]);
 
   const debouncedText = useDebounce(queryText, 300);
   const effectiveSearchTerm = submittedQuery || debouncedText;
@@ -98,37 +115,75 @@ export function HomePage() {
     setQueryText('');
   };
 
+  const handlePlaceSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const query = placeInput.trim();
+    if (query.length < 2) return;
+    setPlaceLoading(true);
+    setPlaceError('');
+    setGpsAccuracyNotice('');
+    try {
+      const resolved = await geocodeLocation(query);
+      setPlaceInput(resolved.label);
+      selectLocation({
+        uf: resolved.uf,
+        cityName: resolved.cityName,
+        ibgeCode: resolved.ibgeCode,
+        lat: resolved.lat,
+        lng: resolved.lng,
+        label: resolved.label,
+      });
+    } catch {
+      setPlaceError('CEP ou endereço não encontrado. Tente informar um CEP válido (ex.: 72600-000).');
+    } finally {
+      setPlaceLoading(false);
+    }
+  };
+
   const handleUseMyLocation = () => {
+    setPlaceError('');
+    setGpsAccuracyNotice('');
     geo.request(
-      async (coords) => {
+      (coords) => {
+        console.log('[GPS HomePage] Coordenadas recebidas do navegador:', coords);
+        if (coords.accuracy && coords.accuracy > 10_000) {
+          const approxKm = Math.round(coords.accuracy / 1000);
+          setGpsAccuracyNotice(
+            `O navegador retornou uma localização aproximada (~${approxKm} km, via IP). Para maior precisão, digite seu CEP acima.`,
+          );
+        }
         setPlaceInput('Localização atual');
         
         // Issue #76: Resolver GPS → município (ibgeCode, uf, cityName)
-        try {
-          const response = await apiClient.get<{
-            ibgeCode: string;
-            uf: string;
-            cityName: string;
-          }>(`/locations/resolve?lat=${coords.lat}&lng=${coords.lng}`);
-          
-          selectLocation({
-            lat: coords.lat,
-            lng: coords.lng,
-            ibgeCode: response.data.ibgeCode,
-            uf: response.data.uf,
-            cityName: response.data.cityName,
-            label: 'Localização atual',
+        // Faz a requisição SEM async/await para não quebrar o callback do GPS
+        apiGet(
+          'GET /locations/resolve',
+          '/locations/resolve',
+          ResolveLocationSchema,
+          { params: { lat: coords.lat, lng: coords.lng } }
+        )
+          .then((resolved) => {
+            console.log('[GPS HomePage] Localização resolvida:', resolved);
+            const resolvedLabel = `${resolved.cityName}, ${resolved.uf}`;
+            setPlaceInput(resolvedLabel);
+            selectLocation({
+              lat: coords.lat,
+              lng: coords.lng,
+              ibgeCode: resolved.ibgeCode,
+              uf: resolved.uf,
+              cityName: resolved.cityName,
+              label: resolvedLabel,
+            });
+          })
+          .catch((error) => {
+            console.warn('[GPS HomePage] Falha ao resolver localização:', error);
+            selectLocation({
+              ...location,
+              lat: coords.lat,
+              lng: coords.lng,
+              label: 'Localização atual',
+            });
           });
-        } catch (error) {
-          // Falha ao resolver: mantém coordenadas mas preserva município anterior
-          console.warn('Falha ao resolver localização:', error);
-          selectLocation({
-            ...location,
-            lat: coords.lat,
-            lng: coords.lng,
-            label: 'Localização atual',
-          });
-        }
       },
       () => {
         // Permissão recusada: não quebra o mapa nem os painéis (caso de borda 1.1).
@@ -426,17 +481,36 @@ export function HomePage() {
               trace sua rota.
             </p>
 
-            <div className="place-field">
+            <form className="place-field" onSubmit={(e) => void handlePlaceSearch(e)}>
               <Icon name="pin" size={19} />
               <input
-                value={placeInput !== location.label ? placeInput : location.label}
-                onChange={(e) => setPlaceInput(e.target.value)}
+                value={placeInput}
+                onChange={(e) => {
+                  setPlaceInput(e.target.value);
+                  if (placeError) setPlaceError('');
+                }}
+                placeholder="Digite seu CEP ou bairro..."
                 aria-label="Sua localização"
               />
+              <button type="submit" disabled={placeLoading || placeInput.trim().length < 2}>
+                {placeLoading ? 'Buscando…' : 'Buscar'}
+              </button>
               <button type="button" onClick={handleUseMyLocation}>
                 Usar minha localização
               </button>
-            </div>
+            </form>
+
+            {placeError && (
+              <p role="alert" style={{ fontSize: 'var(--fs-8)', color: '#8b4a4e', marginTop: 8 }}>
+                {placeError}
+              </p>
+            )}
+
+            {gpsAccuracyNotice && (
+              <p role="status" style={{ fontSize: 'var(--fs-8)', color: '#7c4d12', marginTop: 8 }}>
+                {gpsAccuracyNotice}
+              </p>
+            )}
 
             {(geo.status === 'denied' || geo.status === 'unavailable') && (
               <p role="status" style={{ fontSize: 'var(--fs-8)', color: '#7c4d12', marginTop: 8 }}>

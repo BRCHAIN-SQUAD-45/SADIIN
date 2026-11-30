@@ -35,7 +35,12 @@ export function UnitDetailPage() {
   const [selectedServiceCategory, setSelectedServiceCategory] = useState<string>('Todos');
   const [hoveredDay, setHoveredDay] = useState<string | null>(null);
 
-  const unitsListQuery = useUnitsList({ city_ibge: location.ibgeCode });
+  const unitsListQuery = useUnitsList({
+    city_ibge: location.ibgeCode,
+    ...(location.lat !== null && location.lng !== null
+      ? { lat: location.lat, lng: location.lng }
+      : {}),
+  });
   const units = unitsListQuery.data?.items ?? [];
 
   // Em modo API real, nunca permanecer no CNES fictício 9990001 quando já há unidades reais carregadas.
