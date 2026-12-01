@@ -642,9 +642,6 @@ function UnitDetailContent({
                     <small>equipes ESF</small>
                   </span>
                 </div>
-                <button type="button" aria-disabled="true" title="Detalhamento completo em breve">
-                  Ver estrutura completa <Icon name="arrow" size={16} />
-                </button>
               </>
             )}
           </article>

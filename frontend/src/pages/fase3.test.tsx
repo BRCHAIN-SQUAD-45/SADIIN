@@ -176,6 +176,10 @@ describe('Fase 3 — Medicamentos, Doenças e Sintomas e Detalhes da UBS', () =>
     expect(screen.getByText(/Dados oficiais do CNES • Competência 2025-05/i)).toBeInTheDocument();
     expect(screen.getByText('32')).toBeInTheDocument();
     expect(screen.getByText('profissionais')).toBeInTheDocument();
+    // Sem botão "em breve" que não faz nada
+    expect(
+      screen.queryByRole('button', { name: /Ver estrutura completa/i }),
+    ).not.toBeInTheDocument();
 
     // Seletor de unidade alterna para UBS Sé (9990002)
     const unitSelectorBtn = screen.getByRole('button', { name: 'Selecionar unidade' });
@@ -199,5 +203,25 @@ describe('Fase 3 — Medicamentos, Doenças e Sintomas e Detalhes da UBS', () =>
     ).toBeInTheDocument();
     const tags = await screen.findAllByText('Estimativa baseada em histórico');
     expect(tags.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('não deixa botões ou links sem ação: notícias e rodapé levam a páginas oficiais', async () => {
+    renderAt('/');
+
+    const noticias = await screen.findByRole('link', { name: /Ver todas as notícias/i });
+    expect(noticias).toHaveAttribute('href', 'https://www.gov.br/saude/pt-br/assuntos/noticias');
+    expect(noticias).toHaveAttribute('target', '_blank');
+    expect(noticias).toHaveAttribute('rel', expect.stringContaining('noopener'));
+
+    expect(screen.getByRole('link', { name: 'Metodologia e fontes' })).toHaveAttribute(
+      'href',
+      'https://github.com/BRCHAIN-SQUAD-45/SADIIN#fontes-oficiais-de-dados',
+    );
+    expect(screen.getByRole('link', { name: 'Documentação técnica' })).toHaveAttribute(
+      'href',
+      'https://github.com/BRCHAIN-SQUAD-45/SADIIN/blob/main/frontend/docs/API_CONTRACT.md',
+    );
+    expect(screen.queryByText('Privacidade e LGPD')).not.toBeInTheDocument();
+    expect(document.querySelector('[aria-disabled="true"]')).toBeNull();
   });
 });
