@@ -337,6 +337,7 @@ def ler_pagina(conteudo_html: str) -> dict:
     }
 
 
+
 async def _baixar_pagina(topico: TopicoAZ) -> dict:
     url = BASE_AZ + topico.caminho
 
@@ -345,34 +346,73 @@ async def _baixar_pagina(topico: TopicoAZ) -> dict:
             async with httpx.AsyncClient(
                 timeout=15.0,
                 follow_redirects=True,
-                headers={"User-Agent": USER_AGENT, "Accept-Language": "pt-BR"},
+                headers={
+                    "User-Agent": USER_AGENT,
+                    "Accept-Language": "pt-BR",
+                },
             ) as client:
                 response = await client.get(url)
                 response.raise_for_status()
+
         pagina = ler_pagina(response.text)
+
         try:
-            # psycopg é síncrono: executa a gravação fora do event loop.
-            await asyncio.to_thread(salvar_conteudo, _id(topico), pagina, url)
+            await asyncio.to_thread(
+                salvar_conteudo,
+                _id(topico),
+                pagina,
+                url,
+            )
+        except RuntimeError as exc:
+            logger.debug(
+                "Backup da doença %s não salvo: %s",
+                _id(topico),
+                exc,
+            )
         except Exception:
-            # O backup é uma proteção adicional; indisponibilidade do banco não
-            # pode impedir a consulta online que acabou de funcionar.
-            logger.exception("Não foi possível salvar o backup da doença %s", _id(topico))
+            logger.exception(
+                "Não foi possível salvar o backup da doença %s",
+                _id(topico),
+            )
+
         return pagina
 
     return await _pagina_cache.get_or_load(url, load)
+
+
 
 
 async def conteudo_da_pagina(topico: TopicoAZ) -> dict | None:
     """Usa o gov.br e, em caso de falha, recupera a última cópia do PostgreSQL."""
     try:
         return await _baixar_pagina(topico)
+
     except (httpx.HTTPError, ValueError) as exc:
-        logger.warning("Falha ao ler %s no Saúde de A a Z: %s", topico.caminho, exc)
+        logger.warning(
+            "Falha ao ler %s no Saúde de A a Z: %s",
+            topico.caminho,
+            exc,
+        )
+
         try:
-            # A leitura também usa psycopg síncrono e não deve bloquear a rota async.
-            backup = await asyncio.to_thread(obter_conteudo, _id(topico))
+            backup = await asyncio.to_thread(
+                obter_conteudo,
+                _id(topico),
+            )
+
+        except RuntimeError as exc:
+            logger.debug(
+                "Backup da doença %s indisponível: %s",
+                _id(topico),
+                exc,
+            )
+            return None
+
         except Exception:
-            logger.exception("Não foi possível recuperar o backup da doença %s", _id(topico))
+            logger.exception(
+                "Não foi possível recuperar o backup da doença %s",
+                _id(topico),
+            )
             return None
 
         if not backup:
@@ -380,10 +420,15 @@ async def conteudo_da_pagina(topico: TopicoAZ) -> dict | None:
 
         pagina = dict(backup["content"])
         fetched_at = backup.get("fetched_at")
+
         pagina["_backup_fetched_at"] = (
-            fetched_at.isoformat() if hasattr(fetched_at, "isoformat") else str(fetched_at)
+            fetched_at.isoformat()
+            if hasattr(fetched_at, "isoformat")
+            else str(fetched_at)
         ) if fetched_at else None
+
         return pagina
+
 
 
 # --- Saída no formato do contrato --------------------------------------------------------
