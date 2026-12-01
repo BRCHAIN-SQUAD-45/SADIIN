@@ -23,7 +23,7 @@ describe('Integração com o back-end real', () => {
     const real = {
       data_updated_at: '2026-10-16T00:00:00+00:00',
       establishments_count: null,
-      sources_count: 2,
+      sources_count: 8,
     };
     expect(PortalMetaSchema.safeParse(real).success).toBe(true);
   });

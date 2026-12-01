@@ -65,7 +65,10 @@ export function Footer() {
       </div>
 
       <div className="copyright section-width">
-        <span>© 2025 BRchain Saúde. Dados públicos para uma saúde mais transparente.</span>
+        <span>
+          © {new Date().getFullYear()} BRchain Saúde. Dados públicos para uma saúde mais
+          transparente.
+        </span>
         <span>Este portal não substitui orientação médica.</span>
       </div>
     </footer>

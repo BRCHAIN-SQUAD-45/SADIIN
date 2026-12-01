@@ -34,7 +34,7 @@ describe('Fase 2 — Layout global + Home idênticos ao protótipo', () => {
       screen.getByRole('heading', { name: 'Saúde pública ao seu alcance' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('452 mil')).toBeInTheDocument();
-    expect(screen.getByText('6 fontes')).toBeInTheDocument();
+    expect(screen.getByText('8 fontes')).toBeInTheDocument();
 
     // 3 cards de acesso rápido
     expect(screen.getByRole('link', { name: /Consultar medicamentos/i })).toBeInTheDocument();
@@ -53,8 +53,8 @@ describe('Fase 2 — Layout global + Home idênticos ao protótipo', () => {
       await screen.findByText('Estabelecimentos ativos que atendem o SUS na sua região'),
     ).toBeInTheDocument();
     expect(screen.getByText('225 hospitais')).toBeInTheDocument();
-    expect(await screen.findByText('DATASUS')).toBeInTheDocument();
-    expect(screen.getByText('RNDS')).toBeInTheDocument();
+    expect(await screen.findByText('SIA / SIH')).toBeInTheDocument();
+    expect(screen.getByText('DEMAS')).toBeInTheDocument();
 
     // Rodapé
     expect(screen.getByText('Este portal não substitui orientação médica.')).toBeInTheDocument();
