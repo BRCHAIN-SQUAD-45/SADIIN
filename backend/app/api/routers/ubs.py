@@ -267,9 +267,11 @@ async def get_unit_metrics(cnes: str):
         # devolve 1 procedimento por consulta, então o número é parcial, não o total da UBS.
         "reference_month": f"{ultimo // 100:04d}-{ultimo % 100:02d}" if ultimo else None,
         "is_partial": True,
-        # Sem fonte oficial para estes três: null ("Não informado"), nunca 0 inventado.
+        # Sem fonte oficial para estes: null ("Não informado"), nunca valor inventado.
         "avg_wait_minutes": None,
-        "movement_level": "alto" if current >= 1000 else "moderado" if current >= 300 else "baixo",
+        # "Movimento agora" exige dado em tempo real (e-SUS APS, issue #48). Antes era deduzido
+        # da produção mensal parcial do SIA com limites arbitrários, o que não diz nada sobre hoje.
+        "movement_level": None,
         "capacity_pct": None,
         "best_time_hint": "A produção oficial não informa o melhor horário de atendimento.",
         "registered_coverage": None,

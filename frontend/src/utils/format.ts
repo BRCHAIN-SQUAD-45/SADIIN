@@ -94,8 +94,9 @@ export function buildTelHref(phone?: string): string {
   return digits ? `tel:+55${digits}` : '#';
 }
 
-/** Rótulo capitalizado de lotação da UBS (`"baixo"` -> `"Baixo"`, `"moderado"` -> `"Moderado"`). */
-export function formatMovementLabel(level: 'baixo' | 'moderado' | 'alto'): string {
+/** Rótulo de lotação da UBS (`"baixo"` -> `"Baixo"`); `null` (sem dado em tempo real) -> `"Não informado"`. */
+export function formatMovementLabel(level: 'baixo' | 'moderado' | 'alto' | null): string {
+  if (level === null) return 'Não informado';
   const labels: Record<'baixo' | 'moderado' | 'alto', string> = {
     baixo: 'Baixo',
     moderado: 'Moderado',

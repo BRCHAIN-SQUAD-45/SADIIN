@@ -138,9 +138,12 @@ export function mapUnitMetricsToKpiView(metrics: UnitMetrics): UnitKpiView {
     attendancesDeltaFormatted: formatPct(metrics.attendances_delta_pct),
     waitMinutesLabel:
       metrics.avg_wait_minutes !== null ? `${metrics.avg_wait_minutes} min` : 'Não informado',
-    waitCaption: metrics.meta.is_estimate
-      ? 'Estimativa baseada em histórico'
-      : 'Estimativa para hoje',
+    waitCaption:
+      metrics.avg_wait_minutes === null
+        ? 'A fonte oficial não informa'
+        : metrics.meta.is_estimate
+          ? 'Estimativa baseada em histórico'
+          : 'Estimativa para hoje',
     movementLabel: formatMovementLabel(metrics.movement_level),
     capacityPct: metrics.capacity_pct,
     bestTimeHint: metrics.best_time_hint,

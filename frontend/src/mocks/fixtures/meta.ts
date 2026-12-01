@@ -387,13 +387,14 @@ export function buildUnitMetricsFixture(
       best_time_hint: 'Entre 10h e 12h, com menor tempo de espera.',
       registered_coverage: 15200,
     },
+    // Igual ao back-end real hoje: sem fonte em tempo real para espera e movimento.
     '9990003': {
       attendances_month: 4120,
       attendances_delta_pct: 8.5,
-      avg_wait_minutes: 35,
-      movement_level: 'alto',
-      capacity_pct: 86,
-      best_time_hint: 'Entre 15h e 17h, com menor tempo de espera.',
+      avg_wait_minutes: null,
+      movement_level: null,
+      capacity_pct: null,
+      best_time_hint: 'A produção oficial não informa o melhor horário de atendimento.',
       registered_coverage: 21300,
     },
   };

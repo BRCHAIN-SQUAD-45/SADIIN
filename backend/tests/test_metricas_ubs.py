@@ -38,3 +38,10 @@ def test_sem_producao_publicada(monkeypatch):
     corpo = TestClient(app).get("/api/v1/ubs/1/metrics").json()
     assert corpo["attendances_month"] == 0
     assert corpo["reference_month"] is None
+
+
+def test_movimento_agora_nao_e_deduzido_da_producao_mensal(monkeypatch):
+    # Mesmo com muitos procedimentos no mês, não há dado em tempo real para "Movimento agora".
+    _producao(monkeypatch, {202606: 5000})
+    corpo = TestClient(app).get("/api/v1/ubs/1/metrics").json()
+    assert corpo["movement_level"] is None

@@ -151,7 +151,8 @@ export const UnitMetricsSchema = z.object({
   attendances_delta_pct: z.number(),
   /** `null` = a fonte oficial não informa (mostrar "Não informado", nunca 0). */
   avg_wait_minutes: z.number().nonnegative().nullable(),
-  movement_level: z.enum(['baixo', 'moderado', 'alto']),
+  /** `null` = sem dado em tempo real (o SIA é mensal): mostrar "Não informado". */
+  movement_level: z.enum(['baixo', 'moderado', 'alto']).nullable(),
   capacity_pct: z.number().min(0).max(100).nullable(),
   best_time_hint: z.string(),
   registered_coverage: z.number().int().nonnegative().nullable(),
