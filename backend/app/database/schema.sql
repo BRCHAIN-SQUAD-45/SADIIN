@@ -245,3 +245,34 @@ CREATE TRIGGER trigger_doenca_updated_at BEFORE UPDATE ON doenca
 
 CREATE TRIGGER trigger_servico_ubs_updated_at BEFORE UPDATE ON servico_ubs
     FOR EACH ROW EXECUTE FUNCTION atualizar_timestamp();
+
+
+-- ============================================================
+-- 8. TABELA: Backup persistente do conteúdo das doenças
+-- Issue #44 - Backup quando a API do gov.br estiver indisponível
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS condition_content_backup (
+    slug TEXT PRIMARY KEY,
+    content JSONB NOT NULL,
+    source_url TEXT NOT NULL,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+COMMENT ON TABLE condition_content_backup IS
+    'Armazena a última versão conhecida do conteúdo das páginas Saúde de A a Z';
+
+COMMENT ON COLUMN condition_content_backup.slug IS
+    'Identificador único da doença';
+
+COMMENT ON COLUMN condition_content_backup.content IS
+    'Conteúdo da página armazenado em formato JSON';
+
+COMMENT ON COLUMN condition_content_backup.source_url IS
+    'URL da página original do Ministério da Saúde';
+
+COMMENT ON COLUMN condition_content_backup.fetched_at IS
+    'Data e hora da última atualização do backup';
+
+CREATE INDEX IF NOT EXISTS idx_condition_content_backup_fetched_at
+    ON condition_content_backup (fetched_at);
