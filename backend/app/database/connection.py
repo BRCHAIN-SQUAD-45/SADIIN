@@ -8,8 +8,11 @@ from dotenv import load_dotenv
 # Localiza o arquivo .env dentro da pasta backend
 ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
 
-# Carrega as variáveis de ambiente
-load_dotenv(ENV_PATH)
+# Carrega as variáveis de ambiente (desabilitado nos testes via SADIIN_DISABLE_DOTENV=1)
+if os.getenv("SADIIN_DISABLE_DOTENV") != "1":
+    load_dotenv(ENV_PATH)
+
+DB_CONNECT_TIMEOUT_SECONDS = 5
 
 
 def conectar_banco():
@@ -20,4 +23,4 @@ def conectar_banco():
             "A variável DATABASE_URL não foi configurada."
         )
 
-    return psycopg.connect(database_url)
+    return psycopg.connect(database_url, connect_timeout=DB_CONNECT_TIMEOUT_SECONDS)

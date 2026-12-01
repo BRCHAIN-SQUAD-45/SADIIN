@@ -21,25 +21,33 @@ from app.integrations.painel_regional import (
 logger = logging.getLogger(__name__)
 PILOTO_DF_IBGE = "5300108"
 
+# Prefixo de 2 dígitos do código IBGE do município -> UF oficial.
+_UF_POR_PREFIXO_IBGE = {
+    "11": "RO", "12": "AC", "13": "AM", "14": "RR", "15": "PA", "16": "AP", "17": "TO",
+    "21": "MA", "22": "PI", "23": "CE", "24": "RN", "25": "PB", "26": "PE", "27": "AL",
+    "28": "SE", "29": "BA", "31": "MG", "32": "ES", "33": "RJ", "35": "SP", "41": "PR",
+    "42": "SC", "43": "RS", "50": "MS", "51": "MT", "52": "GO", "53": "DF",
+}
 
-def _extrair_uf_do_kicker(painel: dict) -> str | None:
-    kicker = str((painel.get("headline") or {}).get("kicker") or "")
-    if "(" in kicker and kicker.endswith(")"):
-        uf = kicker.rsplit("(", 1)[-1].rstrip(")").strip()
-        if len(uf) == 2 and uf.isalpha():
-            return uf.upper()
-    return None
+
+def uf_por_codigo_ibge(codigo_ibge: str) -> str | None:
+    return _UF_POR_PREFIXO_IBGE.get(str(codigo_ibge).strip()[:2])
 
 
 async def executar_etl(codigos_ibge: Sequence[str] = (PILOTO_DF_IBGE,)) -> list[dict]:
-    """Coleta indicadores reais das APIs oficiais e persiste snapshots no PostgreSQL."""
+    """Coleta indicadores reais das APIs oficiais e persiste snapshots no PostgreSQL.
+
+    Usa `usar_backup=False` para nunca regravar um backup antigo como se fosse coleta nova.
+    """
     resultados: list[dict] = []
     for codigo in codigos_ibge:
         code = str(codigo).strip()
+        uf = uf_por_codigo_ibge(code)
         inicio = datetime.now(timezone.utc)
         try:
-            painel = await montar_painel_regional(code, persistir=False)
-            uf = _extrair_uf_do_kicker(painel)
+            painel = await montar_painel_regional(
+                code, uf=uf, persistir=False, usar_backup=False
+            )
             qtd = await asyncio.to_thread(salvar_painel_regional, code, uf, painel, inicio)
             status = "PARCIAL" if (painel.get("meta") or {}).get("is_stale") else "SUCESSO"
             resultados.append(

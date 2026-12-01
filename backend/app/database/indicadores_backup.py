@@ -64,27 +64,34 @@ def salvar_painel_regional(
     meta = painel.get("meta") or {}
     stats = painel.get("stats") or []
 
-    periodo = str(headline.get("reference_period") or "atual")
+    inicio = iniciado_em or datetime.now(timezone.utc)
+    # Usa o mês da coleta (AAAA-MM) para preservar histórico mensal em vez de sobrescrever sempre.
+    periodo = f"{inicio:%Y-%m}"
     fonte_geral = str(headline.get("source_label") or meta.get("source") or "CNES / IBGE / DEMAS")
     uf_norm = uf.upper() if uf else None
-    inicio = iniciado_em or datetime.now(timezone.utc)
     registros = 0
 
     with conectar_banco() as conn:
-        # 1. Snapshot completo do payload para fallback direto do endpoint
+        # 1. Snapshot completo do payload para fallback direto do endpoint.
+        # Se o painel for parcial (is_stale=True), não sobrescreve um snapshot completo já salvo.
+        snapshot_conflict = (
+            "ON CONFLICT (codigo_ibge, indicador, periodo_referencia) DO NOTHING"
+            if meta.get("is_stale")
+            else """ON CONFLICT (codigo_ibge, indicador, periodo_referencia) DO UPDATE SET
+                uf = COALESCE(EXCLUDED.uf, indicador_regional.uf),
+                valor_texto = COALESCE(EXCLUDED.valor_texto, indicador_regional.valor_texto),
+                fonte = EXCLUDED.fonte,
+                payload = EXCLUDED.payload,
+                coletado_em = CURRENT_TIMESTAMP"""
+        )
         conn.execute(
-            """
+            f"""
             INSERT INTO indicador_regional (
                 codigo_ibge, uf, indicador, valor_numerico, valor_texto,
                 unidade, periodo_referencia, fonte, payload, coletado_em
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
-            ON CONFLICT (codigo_ibge, indicador, periodo_referencia) DO UPDATE SET
-                uf = COALESCE(EXCLUDED.uf, indicador_regional.uf),
-                valor_texto = EXCLUDED.valor_texto,
-                fonte = EXCLUDED.fonte,
-                payload = EXCLUDED.payload,
-                coletado_em = CURRENT_TIMESTAMP
+            {snapshot_conflict}
             """,
             (
                 city_ibge,
@@ -117,8 +124,8 @@ def salvar_painel_regional(
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NULL, CURRENT_TIMESTAMP)
                 ON CONFLICT (codigo_ibge, indicador, periodo_referencia) DO UPDATE SET
                     uf = COALESCE(EXCLUDED.uf, indicador_regional.uf),
-                    valor_numerico = EXCLUDED.valor_numerico,
-                    valor_texto = EXCLUDED.valor_texto,
+                    valor_numerico = COALESCE(EXCLUDED.valor_numerico, indicador_regional.valor_numerico),
+                    valor_texto = COALESCE(EXCLUDED.valor_texto, indicador_regional.valor_texto),
                     fonte = EXCLUDED.fonte,
                     coletado_em = CURRENT_TIMESTAMP
                 """,

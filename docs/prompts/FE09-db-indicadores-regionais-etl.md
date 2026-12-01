@@ -1,7 +1,7 @@
 # Prompt FE09 — Persistência, ETL e Fallback em PostgreSQL dos Indicadores Regionais (#87)
 
 - **Responsável:** Lia (`@LiaCost`)
-- **Versão:** `v1.0`
+- **Versão:** `v1.1`
 - **Data:** 30/11/2026
 - **Issue Relacionada:** [#87](https://github.com/BRCHAIN-SQUAD-45/SADIIN/issues/87) (branch `feat/db-indicadores-regionais-87`)
 
@@ -28,3 +28,4 @@
 ## Histórico de Evolução
 
 - **`v1.0`:** Schema SQL, módulo de persistência/fallback com `Jsonb`, integração resiliente no `painel_regional.py`, rotina ETL CLI com piloto DF (`5300108`) e 5 novos testes `pytest` (**111/111** passando).
+- **`v1.1`:** Revisão do PR #91: `connect_timeout=5` em `connection.py`, isolamento de `DATABASE_URL` no `conftest.py`, throttle de 6h em segundo plano (sem bloquear resposta) + bloqueio de sobrescrita por snapshot parcial (`is_stale=True`) e `COALESCE` contra `NULL`, histórico mensal `AAAA-MM`, `usar_backup=False` no ETL e mapeamento direto da UF pelo prefixo IBGE (**113/113** testes `pytest`).

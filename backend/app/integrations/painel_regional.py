@@ -8,6 +8,7 @@ comparável).
 
 import asyncio
 import logging
+import time
 from datetime import datetime, timedelta, timezone
 
 from app.database.indicadores_backup import obter_painel_regional, salvar_painel_regional
@@ -25,7 +26,10 @@ _TIPOS_URGENCIA = {15, 20}
 _BRT = timezone(timedelta(hours=-3))
 SOURCE_LABEL = "CNES / IBGE / DEMAS"
 
+# Grava no máximo 1 snapshot completo por município a cada 6 h (em segundo plano).
+BACKUP_TTL_SECONDS = 6 * 3600
 _downloads_em_andamento: set[asyncio.Task] = set()
+_ultimo_backup_em: dict[str, float] = {}
 
 
 class FontesIndisponiveis(Exception):
@@ -67,9 +71,25 @@ async def _persistir_backup(city_ibge: str, uf: str | None, painel: dict) -> Non
         await asyncio.to_thread(salvar_painel_regional, city_ibge, uf, painel)
     except RuntimeError:
         # DATABASE_URL não configurada (ambiente local sem PostgreSQL ou testes).
+        _ultimo_backup_em.pop(city_ibge, None)
         logger.debug("Backup em PostgreSQL ignorado para %s (DATABASE_URL ausente).", city_ibge)
     except Exception as exc:  # noqa: BLE001 - falha no banco nunca derruba consulta online
+        _ultimo_backup_em.pop(city_ibge, None)
         logger.warning("Não foi possível salvar backup regional de %s no PostgreSQL: %s", city_ibge, exc)
+
+
+def _agendar_backup_se_necessario(city_ibge: str, uf: str | None, painel: dict) -> None:
+    """Agenda backup em segundo plano no máximo 1x por cidade a cada 6h, apenas se completo."""
+    if (painel.get("meta") or {}).get("is_stale"):
+        return
+    agora = time.monotonic()
+    ultimo = _ultimo_backup_em.get(city_ibge)
+    if ultimo is not None and (agora - ultimo) < BACKUP_TTL_SECONDS:
+        return
+    _ultimo_backup_em[city_ibge] = agora
+    tarefa = asyncio.create_task(_persistir_backup(city_ibge, uf, painel))
+    _downloads_em_andamento.add(tarefa)
+    tarefa.add_done_callback(_downloads_em_andamento.discard)
 
 
 async def _recuperar_backup(city_ibge: str) -> dict | None:
@@ -97,13 +117,17 @@ async def _recuperar_backup(city_ibge: str) -> dict | None:
 
 
 async def montar_painel_regional(
-    city_ibge: str, uf: str | None = None, *, persistir: bool = True
+    city_ibge: str,
+    uf: str | None = None,
+    *,
+    persistir: bool = True,
+    usar_backup: bool = True,
 ) -> dict:
     """Payload de `GET /dashboard/regional` no formato do `RegionalDashboardSchema`.
 
     `uf` só confirma o município: se não bater com a UF do código IBGE, gera `ValueError`.
-    Se as três fontes falharem, tenta recuperar o último backup do PostgreSQL (`is_stale = true`)
-    antes de gerar `FontesIndisponiveis`.
+    Se as três fontes falharem e `usar_backup=True`, tenta recuperar o último backup do
+    PostgreSQL (`is_stale = true`) antes de gerar `FontesIndisponiveis`.
     """
     unidades_res, populacao = await asyncio.gather(
         _unidades(city_ibge), buscar_populacao_municipio(city_ibge)
@@ -119,9 +143,10 @@ async def montar_painel_regional(
     leitos = await _leitos(uf_cidade, city_ibge) if uf_cidade else None
 
     if unidades_res is None and populacao is None and leitos is None:
-        backup = await _recuperar_backup(city_ibge)
-        if backup is not None:
-            return backup
+        if usar_backup:
+            backup = await _recuperar_backup(city_ibge)
+            if backup is not None:
+                return backup
         raise FontesIndisponiveis(city_ibge)
 
     unidades = unidades_res[1] if unidades_res else None
@@ -209,5 +234,5 @@ async def montar_painel_regional(
         },
     }
     if persistir:
-        await _persistir_backup(city_ibge, uf_cidade, painel)
+        _agendar_backup_se_necessario(city_ibge, uf_cidade, painel)
     return painel

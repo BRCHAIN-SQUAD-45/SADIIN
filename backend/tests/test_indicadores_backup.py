@@ -86,8 +86,11 @@ def _painel_exemplo(*, is_stale: bool = False) -> dict:
 def test_salvar_painel_regional_faz_upsert_com_jsonb_e_registra_sincronizacao(monkeypatch):
     conn = _FakeConn()
     monkeypatch.setattr(indicadores_backup, "conectar_banco", lambda: conn)
+    inicio = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
 
-    qtd = indicadores_backup.salvar_painel_regional("5300108", "df", _painel_exemplo())
+    qtd = indicadores_backup.salvar_painel_regional(
+        "5300108", "df", _painel_exemplo(), iniciado_em=inicio
+    )
 
     assert qtd == 4  # 1 snapshot + 3 indicadores normalizados
     # 4 upserts em indicador_regional + 1 insert em sincronizacao_fonte
@@ -95,13 +98,15 @@ def test_salvar_painel_regional_faz_upsert_com_jsonb_e_registra_sincronizacao(mo
 
     sql_snapshot, params_snapshot = conn.calls[0]
     assert "INSERT INTO indicador_regional" in sql_snapshot
-    assert "ON CONFLICT (codigo_ibge, indicador, periodo_referencia)" in sql_snapshot
+    assert "ON CONFLICT (codigo_ibge, indicador, periodo_referencia) DO UPDATE" in sql_snapshot
     assert params_snapshot[0] == "5300108"
     assert params_snapshot[1] == "DF"
     assert params_snapshot[2] == "painel_regional"
+    assert params_snapshot[6] == "2026-12"  # período mensal AAAA-MM para histórico
     assert isinstance(params_snapshot[8], Jsonb)
 
-    # Verifica conversão numérica BR ("6,5" -> 6.5, "5.564" -> 5564.0)
+    # Verifica conversão numérica BR ("6,5" -> 6.5, "5.564" -> 5564.0) e proteção COALESCE contra NULL
+    assert "COALESCE(EXCLUDED.valor_numerico, indicador_regional.valor_numerico)" in conn.calls[1][0]
     assert conn.calls[2][1][3] == 6.5
     assert conn.calls[3][1][3] == 5564.0
 
@@ -109,6 +114,62 @@ def test_salvar_painel_regional_faz_upsert_com_jsonb_e_registra_sincronizacao(mo
     assert "INSERT INTO sincronizacao_fonte" in sql_sync
     assert params_sync[3] == "SUCESSO"
     assert params_sync[4] == 4
+
+
+def test_salvar_painel_parcial_nao_sobrescreve_snapshot_completo(monkeypatch):
+    conn = _FakeConn()
+    monkeypatch.setattr(indicadores_backup, "conectar_banco", lambda: conn)
+
+    indicadores_backup.salvar_painel_regional("5300108", "DF", _painel_exemplo(is_stale=True))
+
+    sql_snapshot, _ = conn.calls[0]
+    assert "DO NOTHING" in sql_snapshot
+    assert conn.calls[4][1][3] == "PARCIAL"
+
+
+def test_montar_painel_limita_gravacao_e_ignora_parcial(monkeypatch):
+    gravacoes: list[str] = []
+
+    async def fake_cnes(_code):
+        return (
+            {"ibge_code": "5300108", "name": "Brasília", "uf": "DF"},
+            [{"id_tipo_unidade": 2}],
+        )
+
+    async def fake_pop(_code):
+        return {"ibge_code": "5300108", "name": "Brasília", "uf": "DF", "population": 2817381}
+
+    async def fake_leitos(_uf, _code):
+        return {"beds_sus": 5564, "beds_total": 10831, "hospitals": 72}
+
+    async def fake_leitos_none(_uf, _code):
+        return None
+
+    def fake_salvar(code, uf, painel):
+        gravacoes.append(code)
+        return 4
+
+    monkeypatch.setattr(painel_regional, "buscar_todas_unidades_municipais", fake_cnes)
+    monkeypatch.setattr(painel_regional, "buscar_populacao_municipio", fake_pop)
+    monkeypatch.setattr(painel_regional, "salvar_painel_regional", fake_salvar)
+
+    async def rodar():
+        # 1) Painel parcial (is_stale=True): não deve gravar
+        monkeypatch.setattr(painel_regional, "buscar_leitos_sus", fake_leitos_none)
+        await painel_regional.montar_painel_regional("5300108")
+        if painel_regional._downloads_em_andamento:
+            await asyncio.gather(*list(painel_regional._downloads_em_andamento))
+        assert gravacoes == []
+
+        # 2) 5 visitas completas seguidas: grava apenas 1 vez dentro da janela de 6h
+        monkeypatch.setattr(painel_regional, "buscar_leitos_sus", fake_leitos)
+        for _ in range(5):
+            await painel_regional.montar_painel_regional("5300108")
+        if painel_regional._downloads_em_andamento:
+            await asyncio.gather(*list(painel_regional._downloads_em_andamento))
+        assert gravacoes == ["5300108"]
+
+    asyncio.run(rodar())
 
 
 def test_obter_painel_regional_retorna_ultimo_snapshot(monkeypatch):
@@ -164,13 +225,15 @@ def test_dashboard_regional_retorna_503_quando_fontes_e_banco_falham(monkeypatch
     assert resp.status_code == 503
 
 
-def test_etl_executa_piloto_df_e_registra_erro_quando_falha(monkeypatch):
+def test_etl_executa_piloto_df_e_nao_regrava_backup_antigo_quando_fontes_falham(monkeypatch):
     salvos: list[tuple] = []
     erros: list[tuple] = []
 
-    async def fake_montar(code: str, *, persistir: bool = True):
+    async def fake_montar(code: str, uf=None, *, persistir: bool = True, usar_backup: bool = True):
         assert persistir is False
+        assert usar_backup is False
         if code == "5300108":
+            assert uf == "DF"
             return _painel_exemplo()
         raise painel_regional.FontesIndisponiveis(code)
 
