@@ -90,21 +90,18 @@ Alimenta a barra governamental e os contadores flutuantes da Home.
 {
   "data_updated_at": "2025-05-28T11:42:00Z",
   "establishments_count": 452818,
-  "sources_count": 6
+  "sources_count": 8
 }
 ```
 
 #### `GET /api/v1/sources`
 
-Alimenta a seção "Informação que vem de fontes oficiais" (`US-06.1`).
+Alimenta a seção "Informação que vem de fontes oficiais" (`US-06.1`). Lista as 8 fontes que o portal consulta de fato (CNES, SIA/SIH, ANVISA, Saúde de A a Z, CID-10, gov.br/saude, IBGE e DEMAS); `sources_count` do `/meta` é o tamanho desta lista.
 
 ```json
 [
-  { "id": "datasus", "name": "DATASUS", "subtitle": "Ministério da Saúde" },
-  { "id": "cnes", "name": "CNES", "subtitle": "Estabelecimentos" },
-  { "id": "esus-aps", "name": "e-SUS APS", "subtitle": "Atenção Primária" },
-  { "id": "opendatasus", "name": "OpenDataSUS", "subtitle": "Dados abertos" },
-  { "id": "rnds", "name": "RNDS", "subtitle": "Padrão FHIR R4" }
+  { "id": "cnes", "name": "CNES", "subtitle": "Unidades, equipes e serviços (DATASUS)" },
+  { "id": "demas", "name": "DEMAS", "subtitle": "Hospitais e leitos SUS" }
 ]
 ```
 

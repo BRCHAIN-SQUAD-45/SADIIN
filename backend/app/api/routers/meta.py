@@ -12,6 +12,19 @@ router = APIRouter(tags=["Metadados e Localização"])
 logger = logging.getLogger(__name__)
 DEFAULT_CITY_IBGE = os.getenv("SADIIN_DEFAULT_CITY_IBGE", "3550308")
 
+# Fontes oficiais que o portal consulta de fato. `/meta` conta a partir desta lista, então o
+# número do topo da Home e a seção "Fontes de dados" nunca ficam diferentes.
+FONTES_OFICIAIS = [
+    {"id": "cnes", "name": "CNES", "subtitle": "Unidades, equipes e serviços (DATASUS)"},
+    {"id": "sia-sih", "name": "SIA / SIH", "subtitle": "Produção ambulatorial e hospitalar"},
+    {"id": "anvisa", "name": "ANVISA", "subtitle": "Catálogo de medicamentos"},
+    {"id": "saude-a-z", "name": "Saúde de A a Z", "subtitle": "Doenças e sintomas (gov.br)"},
+    {"id": "cid10", "name": "CID-10", "subtitle": "Códigos de doenças (DATASUS)"},
+    {"id": "ministerio-saude", "name": "gov.br/saude", "subtitle": "Notícias do Ministério da Saúde"},
+    {"id": "ibge", "name": "IBGE", "subtitle": "Municípios e população (Censo 2022)"},
+    {"id": "demas", "name": "DEMAS", "subtitle": "Hospitais e leitos SUS"},
+]
+
 @router.get("/health")
 async def healthcheck():
     return {"status": "ok"}
@@ -42,23 +55,12 @@ async def get_meta():
     return {
         "data_updated_at": updated_at,
         "establishments_count": None,
-        "sources_count": 2,
+        "sources_count": len(FONTES_OFICIAIS),
     }
 
 @router.get("/sources")
 async def get_sources():
-    return [
-        {
-            "id": "cnes",
-            "name": "CNES",
-            "subtitle": "Estabelecimentos de saúde - Ministério da Saúde",
-        },
-        {
-            "id": "ibge",
-            "name": "IBGE",
-            "subtitle": "Estados, municípios e códigos oficiais",
-        },
-    ]
+    return FONTES_OFICIAIS
 
 
 @router.get("/")

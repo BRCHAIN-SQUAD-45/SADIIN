@@ -38,7 +38,7 @@ export function buildMockMeta(opts?: { isEstimate?: boolean; isStale?: boolean }
 export const metaFixture: PortalMeta = {
   data_updated_at: MOCK_FETCHED_AT,
   establishments_count: 452818,
-  sources_count: 6,
+  sources_count: 8,
 };
 
 export const statesFixture: StateItem[] = [
@@ -615,13 +615,16 @@ export const newsFixture: NewsPayload = {
   ],
 };
 
+/** Mesma lista do back-end real (`FONTES_OFICIAIS` em `backend/app/api/routers/meta.py`). */
 export const sourcesFixture: SourceItem[] = [
-  { id: 'datasus', name: 'DATASUS', subtitle: 'Ministério da Saúde' },
-  { id: 'cnes', name: 'CNES', subtitle: 'Estabelecimentos' },
-  { id: 'esus-aps', name: 'e-SUS APS', subtitle: 'Atenção Primária' },
-  { id: 'opendatasus', name: 'OpenDataSUS', subtitle: 'Dados abertos' },
-  { id: 'rnds', name: 'RNDS', subtitle: 'Padrão FHIR R4' },
-  { id: 'ibge', name: 'IBGE', subtitle: 'Malha territorial' },
+  { id: 'cnes', name: 'CNES', subtitle: 'Unidades, equipes e serviços (DATASUS)' },
+  { id: 'sia-sih', name: 'SIA / SIH', subtitle: 'Produção ambulatorial e hospitalar' },
+  { id: 'anvisa', name: 'ANVISA', subtitle: 'Catálogo de medicamentos' },
+  { id: 'saude-a-z', name: 'Saúde de A a Z', subtitle: 'Doenças e sintomas (gov.br)' },
+  { id: 'cid10', name: 'CID-10', subtitle: 'Códigos de doenças (DATASUS)' },
+  { id: 'ministerio-saude', name: 'gov.br/saude', subtitle: 'Notícias do Ministério da Saúde' },
+  { id: 'ibge', name: 'IBGE', subtitle: 'Municípios e população (Censo 2022)' },
+  { id: 'demas', name: 'DEMAS', subtitle: 'Hospitais e leitos SUS' },
 ];
 
 /** Mapeamento coloquial → termo oficial (US-01.1) e regras de fallback seguro nos mocks. */

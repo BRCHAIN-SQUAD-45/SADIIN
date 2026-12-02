@@ -1755,7 +1755,8 @@ a {
   line-height: 1.55;
 }
 .source-logos {
-  grid-template-columns: repeat(5, 1fr);
+  /* 8 fontes oficiais: 2 linhas de 4 */
+  grid-template-columns: repeat(4, 1fr);
   gap: 9px;
   display: grid;
 }
@@ -1863,7 +1864,7 @@ a {
     display: none;
   }
   .source-logos {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
   }
   .unit-metrics {
     grid-template-columns: repeat(2, 1fr);
