@@ -16,6 +16,7 @@ Esta pasta armazena os prompts utilizados pelo **Squad 45 (SADIIN / BRchain)** s
 | **FE07** | [`FE07-localizacao-gps-cep-mapa.md`](./FE07-localizacao-gps-cep-mapa.md) | Issue #76 — Localização GPS, busca por CEP/bairro, consistência Home ↔ UBS e correção de pinos duplicados no mapa | `v1.1` |
 | **FE08** | [`FE08-saude-em-dados-indicadores-regionais.md`](./FE08-saude-em-dados-indicadores-regionais.md) | Issue #86 — Seção "Saúde em Dados" na Home pronta para indicadores regionais reais (CNES + IBGE + DEMAS) | `v1.1` |
 | **FE09** | [`FE09-db-indicadores-regionais-etl.md`](./FE09-db-indicadores-regionais-etl.md) | Issue #87 — Tabelas PostgreSQL, rotina ETL (piloto DF) e fallback dos indicadores regionais | `v1.0` |
+| **FE10** | [`FE10-mapa-interativo-filtros-ubs.md`](./FE10-mapa-interativo-filtros-ubs.md) | Issues #17 e #65 — Mapa interativo, localização, rotas e correção dos filtros de UBS | `v1.0` |
 | **INT01** | [`INT01-integracao-front-back.md`](./INT01-integracao-front-back.md) | Integração Front ↔ Back: verificação ao vivo das rotas, ajustes de contrato e tratamento de `501` | `v1.0` |
 | **INT02** | [`INT02-desempenho-ubs-e-noticias.md`](./INT02-desempenho-ubs-e-noticias.md) | Issues #62 e #57: ficha da UBS de ~30 s para < 1 s com cache e notícias oficiais do gov.br na Home | `v1.0` |
 | **INT03** | [`INT03-doencas-e-busca-global.md`](./INT03-doencas-e-busca-global.md) | Issues #43, #46 e #33: catálogo de doenças (Saúde de A a Z + CID-10) e busca global nos três catálogos | `v1.0` |

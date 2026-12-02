@@ -860,3 +860,62 @@
 .directory-did-you-mean {
   margin-top: 0;
 }
+
+.ubs-routes {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+.ubs-route-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ubs-route-options a {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid #087f70;
+  border-radius: 8px;
+  color: #087f70;
+  background: white;
+  font-weight: 600;
+  text-decoration: none;
+}
+.ubs-route-options a:hover,
+.ubs-route-options a:focus-visible {
+  background: #e4f5f1;
+}
+.ubs-routes small {
+  line-height: 1.4;
+}
+
+.location-adjustment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.location-adjustment button {
+  padding: 8px;
+  border: 1px solid #087f70;
+  border-radius: 8px;
+  background: white;
+  color: #087f70;
+}
+
+/* Ajuste de localização: controles compactos dentro da coluna de informações. */
+.nearby-copy .location-adjustment {
+  align-items: center;
+}
+.nearby-copy .location-adjustment button {
+  flex: 0 1 auto;
+  align-self: center;
+  font-size: var(--fs-10);
+  cursor: pointer;
+}
+.nearby-copy .location-adjustment p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--fs-9);
+}

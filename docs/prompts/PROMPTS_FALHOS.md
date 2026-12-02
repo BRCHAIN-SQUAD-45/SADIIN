@@ -254,3 +254,41 @@ Este documento registra os casos em que prompts de desenvolvimento geraram probl
 - **Como o pedido foi refinado:** o prompt DB01 passou a exigir integração após `_baixar_pagina`, fallback em `conteudo_da_pagina`, uso de `asyncio.to_thread`, organização dos arquivos dentro de `backend/`, testes com `conectar_banco` simulado e preservação das issues #42 e #43.
 - **Lição:** não basta criar funções de persistência; é necessário conectá-las ao caminho real de leitura, testar os cenários de falha e conferir o diff para garantir que os arquivos estejam nos diretórios corretos e que o escopo de outras issues seja preservado.
 - **Status da correção:** critérios registrados; validar no repositório e executar os testes antes de marcar a issue como concluída.
+
+---
+
+## Falhas registradas no mapa interativo e nos filtros de UBS — Issues #17 e #65
+
+### MAP-F01 — Localização incorreta e unidades inconsistentes
+
+- **Data:** 01/12/2026
+- **Prompt relacionado:** FE10
+- **O que pedimos:** Exibir a localização real do usuário e identificar a UBS mais próxima.
+- **O que veio (problema):** A localização apresentada nem sempre correspondia à posição do usuário, comprometendo a identificação das unidades próximas.
+- **O que mudamos:** Refinamos o tratamento das coordenadas e acrescentamos a possibilidade de ajustar manualmente a localização, com recálculo das unidades após a confirmação.
+
+### MAP-F02 — Rotas com origem ou destino incorretos
+
+- **Data:** 01/12/2026
+- **Prompt relacionado:** FE10
+- **O que pedimos:** Disponibilizar rotas para as unidades de saúde pelo Google Maps.
+- **O que veio (problema):** Algumas rotas não utilizavam corretamente a localização do usuário ou o destino selecionado.
+- **O que mudamos:** Centralizamos a geração das rotas em um componente reutilizável, utilizando as coordenadas disponíveis e permitindo escolher entre caminhada, carro e transporte público.
+
+### MAP-F03 — Ajuste de localização desorganizou o layout
+
+- **Data:** 01/12/2026
+- **Prompt relacionado:** FE10
+- **O que pedimos:** Adicionar um botão para ajustar manualmente a localização no mapa.
+- **O que veio (problema):** O botão ocupou um espaço maior que o necessário e deslocou o mapa, prejudicando a organização da página.
+- **O que mudamos:** Ajustamos os estilos do botão e mantivemos os controles dentro da coluna de informações, preservando o posicionamento original do mapa.
+
+### MAP-F04 — Teste automatizado incompatível com as novas opções de rota
+
+- **Data:** 01/12/2026
+- **Prompt relacionado:** FE10
+- **O que pedimos:** Substituir o link único de rota pelas opções de caminhada, carro e transporte público.
+- **O que veio (problema):** Um teste do frontend continuava procurando o link antigo chamado "Como chegar", causando uma falha.
+- **O que mudamos:** Atualizamos o teste para verificar a nova interface de rotas, mantendo a validação dos links do Google Maps.
+
+**Resultado final:** Após as correções e a integração com a versão atualizada do projeto, os 72 testes do frontend e os 120 testes do backend passaram. As funcionalidades também foram verificadas manualmente no navegador.

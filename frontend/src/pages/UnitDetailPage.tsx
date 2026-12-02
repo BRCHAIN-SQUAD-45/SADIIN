@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { UnitRoutes } from '../components/map/UnitRoutes';
 import { UnitAttendanceChart } from '../components/charts/UnitAttendanceChart';
 import { Icon, isIconName } from '../components/ui/Icon';
 import { EmptyState, ErrorState, ProvenanceTags, Skeleton } from '../components/ui/States';
@@ -14,7 +15,6 @@ import {
   useUnitStaff,
 } from '../features/units/useUnitDetail';
 import {
-  buildRouteUrl,
   buildTelHref,
   formatDisplayName,
   formatInt,
@@ -123,6 +123,7 @@ function UnitDetailContent({
   const servicesQuery = useUnitServices(cnes, selectedServiceCategory);
   const staffQuery = useUnitStaff(cnes);
   const [selectorOpen, setSelectorOpen] = useState(false);
+  const [routesOpen, setRoutesOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const selectorRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -130,6 +131,11 @@ function UnitDetailContent({
   const listboxId = useId();
 
   const unit = detailQuery.data;
+  const { location: routeLocation } = useLocationSelection();
+  const routeOrigin =
+    routeLocation.lat !== null && routeLocation.lng !== null
+      ? { lat: routeLocation.lat, lng: routeLocation.lng }
+      : undefined;
   const metrics = metricsQuery.data;
   const history = historyQuery.data;
   const services = servicesQuery.data ?? [];
@@ -335,14 +341,19 @@ function UnitDetailContent({
               <a href={buildTelHref(unit.phone)}>
                 <Icon name="phone" size={17} /> Ligar
               </a>
-              <a
+              <button
+                type="button"
                 className="primary"
-                href={buildRouteUrl(unit.lat, unit.lng, unit.name)}
-                target="_blank"
-                rel="noopener noreferrer"
+                aria-expanded={routesOpen}
+                onClick={() => setRoutesOpen((prev) => !prev)}
               >
-                <Icon name="route" size={17} /> Como chegar
-              </a>
+                <Icon name="pin" size={17} /> Como chegar
+              </button>
+              {routesOpen && (
+                <div className="unit-routes-popover">
+                  <UnitRoutes unit={unit} origin={routeOrigin} />
+                </div>
+              )}
             </div>
           </section>
         )}

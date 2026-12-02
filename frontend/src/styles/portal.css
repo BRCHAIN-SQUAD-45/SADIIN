@@ -2096,3 +2096,27 @@ a {
     gap: 7px;
   }
 }
+
+.unit-actions {
+  position: relative;
+  align-items: center;
+}
+
+.unit-routes-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 100;
+  width: 260px;
+  max-width: calc(100vw - 48px);
+  box-sizing: border-box;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #d8e6e2;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px #0000001f;
+}
+
+.unit-routes-popover .ubs-route-options {
+  flex-direction: column;
+}

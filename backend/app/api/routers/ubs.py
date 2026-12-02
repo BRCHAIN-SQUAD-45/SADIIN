@@ -44,7 +44,7 @@ _unit_detail_cache: TTLCache[tuple[dict, dict]] = TTLCache(CACHE_TTL_SECONDS)
 @router.get("")
 async def list_units(
     q: str | None = None,
-    city_ibge: str = Query(DEFAULT_CITY_IBGE, min_length=7, max_length=7, pattern=r"^\d{7}$"),
+    city_ibge: str | None = Query(None, min_length=7, max_length=7, pattern=r"^\d{7}$"),
     lat: float | None = Query(None, ge=-90, le=90),
     lng: float | None = Query(None, ge=-180, le=180),
     page: int = Query(1, ge=1),
@@ -52,7 +52,7 @@ async def list_units(
 ):
     if (lat is None) != (lng is None):
         return api_error(422, "VALIDATION_ERROR", "Informe latitude e longitude juntas.", "/ubs")
-    if lat is not None and lng is not None:
+    if lat is not None and lng is not None and city_ibge is None:
         try:
             city_ibge = (await municipio_por_coordenadas(lat, lng))["ibge_code"]
         except httpx.HTTPError as exc:
@@ -73,7 +73,7 @@ async def list_units(
 
     offset = (page - 1) * page_size
     try:
-        city, units = await buscar_todas_unidades_municipais(city_ibge)
+        city, units = await buscar_todas_unidades_municipais(city_ibge or DEFAULT_CITY_IBGE)
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("Falha na consulta de estabelecimentos CNES: %s", exc)
         return api_error(502, "UPSTREAM_UNAVAILABLE", "Não foi possível consultar os estabelecimentos no CNES.", "/ubs")
@@ -119,11 +119,11 @@ async def get_nearby_units(
     lat: float | None = None,
     lng: float | None = None,
     radius_km: float = Query(10.0, gt=0, le=100),
-    city_ibge: str = Query(DEFAULT_CITY_IBGE, min_length=7, max_length=7, pattern=r"^\d{7}$"),
+    city_ibge: str | None = Query(None, min_length=7, max_length=7, pattern=r"^\d{7}$"),
 ):
     if (lat is None) != (lng is None):
         return api_error(422, "VALIDATION_ERROR", "Informe latitude e longitude juntas.", "/ubs/nearby")
-    if lat is not None and lng is not None:
+    if lat is not None and lng is not None and city_ibge is None:
         try:
             gps_city = await municipio_por_coordenadas(lat, lng)
             city_ibge = gps_city["ibge_code"]
@@ -144,7 +144,7 @@ async def get_nearby_units(
                 "/ubs/nearby",
             )
     try:
-        city, units = await buscar_todas_unidades_municipais(city_ibge)
+        city, units = await buscar_todas_unidades_municipais(city_ibge or DEFAULT_CITY_IBGE)
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("Falha na busca de unidades próximas no CNES: %s", exc)
         return api_error(502, "UPSTREAM_UNAVAILABLE", "Não foi possível consultar unidades no CNES.", "/ubs/nearby")

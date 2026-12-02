@@ -61,7 +61,8 @@ class CnesConector:
     @retry(
         stop=stop_after_attempt(4),
         wait=wait_exponential(multiplier=1.5, min=2, max=10),
-        retry=retry_if_exception(_is_retriable_error) # <- Condição de retry otimizada
+        retry=retry_if_exception(_is_retriable_error),
+        reraise=True,
     )
     async def buscar_unidades_por_municipio(
         self,
