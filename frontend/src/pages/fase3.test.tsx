@@ -83,6 +83,19 @@ describe('Fase 3 — Medicamentos, Doenças e Sintomas e Detalhes da UBS', () =>
     expect(within(alert).getByRole('button', { name: 'Analgésicos' })).toBeInTheDocument();
   });
 
+  it('tolera erro de digitação: "diprona" mostra a Dipirona e "Você quis dizer" (#99)', async () => {
+    const user = userEvent.setup();
+    renderAt('/medicamentos');
+
+    const input = await screen.findByLabelText('Buscar medicamento pelo nome');
+    await user.type(input, 'diprona');
+    await user.click(screen.getByRole('button', { name: 'Pesquisar' }));
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Dipirona' })).toBeInTheDocument();
+    expect(await screen.findByText(/Você quis dizer/i)).toBeInTheDocument();
+    expect(screen.queryByText('Nenhum medicamento encontrado')).not.toBeInTheDocument();
+  });
+
   it('renderiza página de Doenças e Sintomas, aciona fallback seguro de IA e abre detalhe com CID-10 (US-03.1, US-03.2, US-03.3)', async () => {
     const user = userEvent.setup();
     renderAt('/doencas');

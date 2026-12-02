@@ -14,18 +14,19 @@ UBS, indicadores regionais), sempre indicando a fonte oficial dos dados.
 ## Começando
 
 ```bash
+cp .env.example .env.local   # modo api: precisa do back-end rodando na porta 8000
 npm install
-npm run dev          # http://localhost:5173 — modo mock por padrão
+npm run dev                  # http://localhost:5173
 ```
 
-Nenhum `.env` é necessário para rodar em mock. Para personalizar, copie `.env.example` para `.env`.
+Sem `.env.local`, o front roda em modo mock (dados de demonstração, sem back-end).
 
 ## Modos de dados
 
-| `VITE_DATA_MODE` | Comportamento                                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `mock` (padrão)  | MSW intercepta `/api/v1/*` no navegador e responde com fixtures do contrato. Exibe o selo “Dados de demonstração”.            |
-| `api`            | Chama `${VITE_API_URL}/api/v1`. Com `VITE_API_URL` vazio usa a mesma origem (proxy do Vite em dev → `VITE_DEV_PROXY_TARGET`). |
+| `VITE_DATA_MODE` | Comportamento                                                                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`            | Chama `${VITE_API_URL}/api/v1`. Com `VITE_API_URL` vazio usa a mesma origem (proxy do Vite em dev → `VITE_DEV_PROXY_TARGET`). Padrão do `.env.example`.                                                                               |
+| `mock`           | MSW intercepta `/api/v1/*` no navegador e responde com fixtures do contrato. Exibe o selo “Dados de demonstração”. Só há UBS fictícias em São Paulo; outras cidades aparecem sem unidades. É o modo usado quando não há `.env.local`. |
 
 Trocar de modo **não exige alterar componentes**.
 
