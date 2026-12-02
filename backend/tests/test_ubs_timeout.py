@@ -19,4 +19,3 @@ def test_ubs_nearby_timeout_retorna_502(monkeypatch):
 
     assert resposta.status_code == 502
     assert resposta.json()["error"]["code"] == "UPSTREAM_UNAVAILABLE"
-    
