@@ -29,6 +29,9 @@ import {
   formatSignedPct,
 } from '../utils/format';
 
+/** Página oficial com todas as notícias do Ministério da Saúde (mesma fonte do carrossel). */
+const NOTICIAS_MINISTERIO_URL = 'https://www.gov.br/saude/pt-br/assuntos/noticias';
+
 const SEARCH_TABS: { id: string; label: string; apiType: SearchType }[] = [
   { id: 'Tudo', label: 'Tudo', apiType: 'all' },
   { id: 'Medicamentos', label: 'Medicamentos', apiType: 'medications' },
@@ -601,9 +604,9 @@ export function HomePage() {
             <h2>Últimas notícias</h2>
             <p>Informações e avisos oficiais do Ministério da Saúde.</p>
           </div>
-          <button type="button" aria-disabled="true">
+          <a href={NOTICIAS_MINISTERIO_URL} target="_blank" rel="noopener noreferrer">
             Ver todas as notícias <Icon name="arrow" size={17} />
-          </button>
+          </a>
         </div>
 
         {newsQuery.isPending && (

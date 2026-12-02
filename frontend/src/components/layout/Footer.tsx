@@ -1,5 +1,8 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 
+/** Repositório público do projeto (README com fontes e metodologia, contrato da API). */
+const REPO_URL = 'https://github.com/BRCHAIN-SQUAD-45/SADIIN';
+
 export function Footer() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -46,13 +49,18 @@ export function Footer() {
 
         <div>
           <strong>Transparência</strong>
-          <a href="#sobre" aria-disabled="true" onClick={(e) => e.preventDefault()}>
-            Metodologia
+          <a
+            href={`${REPO_URL}#fontes-oficiais-de-dados`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Metodologia e fontes
           </a>
-          <a href="#sobre" aria-disabled="true" onClick={(e) => e.preventDefault()}>
-            Privacidade e LGPD
-          </a>
-          <a href="#sobre" aria-disabled="true" onClick={(e) => e.preventDefault()}>
+          <a
+            href={`${REPO_URL}/blob/main/frontend/docs/API_CONTRACT.md`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             Documentação técnica
           </a>
         </div>
