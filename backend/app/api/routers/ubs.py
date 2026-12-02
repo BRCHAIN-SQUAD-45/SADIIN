@@ -330,8 +330,19 @@ async def get_unit_staff(cnes: str):
     }
 
 
+_MESES_CURTOS = (
+    "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"
+)
+
+
 @router.get("/{cnes}/attendance-history")
 async def get_unit_attendance_history(cnes: str, days: int = Query(7, ge=1, le=90)):
+    """Procedimentos registrados no SIA/SUS por mês (issues #20 e #21).
+
+    O SIA só publica competências mensais, então cada item de `days` é um mês (o nome do
+    campo vem do contrato original) e `daily_average` é a média por mês. Os números são
+    parciais: a API pública devolve um procedimento por consulta.
+    """
     try:
         production = await buscar_producao_cnes(cnes)
     except (httpx.HTTPError, ValueError) as exc:
@@ -352,12 +363,8 @@ async def get_unit_attendance_history(cnes: str, days: int = Query(7, ge=1, le=9
     history = [
         {
             "date": f"{competence // 100:04d}-{competence % 100:02d}-01",
-            "weekday_label": (
-                f"{(
-                    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-                    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
-                )[competence % 100 - 1]}/{competence // 100}"
-            ),
+            # Rótulo curto do mês ("Nov/2026") para caber no eixo do gráfico.
+            "weekday_label": f"{_MESES_CURTOS[competence % 100 - 1]}/{competence // 100}",
             "attendances": total,
         }
         for competence, total in selected

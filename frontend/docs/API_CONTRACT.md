@@ -355,15 +355,16 @@ Retorna `ConditionDetail` (campos de `Condition` + `prevention: string[]`, `trea
 
 #### `GET /api/v1/ubs/{cnes}/attendance-history`
 
-- **Query Params:** `days` _(number, default `7`)_.
+- **Query Params:** `days` _(number, default `7`)_: quantidade de **competências mensais** do SIA/SUS (o nome do campo ficou do contrato original).
+- Cada item de `days` é **um mês**: `date` é o 1º dia da competência e `weekday_label` é o rótulo do mês (ex.: `"Nov/2026"`). `attendances` soma os procedimentos registrados no mês e `daily_average` é a **média por mês** do período. Os números são parciais, porque a API pública do SIA devolve um procedimento por consulta.
 
 ```json
 {
-  "days": [{ "date": "2025-05-22", "weekday_label": "Seg", "attendances": 68 }],
+  "days": [{ "date": "2026-10-01", "weekday_label": "Out/2026", "attendances": 68 }],
   "total": 463,
   "daily_average": 66,
   "meta": {
-    "source": "e-SUS APS",
+    "source": "SIA/SUS",
     "fetched_at": "2025-05-28T11:42:00Z",
     "is_estimate": false,
     "is_stale": false

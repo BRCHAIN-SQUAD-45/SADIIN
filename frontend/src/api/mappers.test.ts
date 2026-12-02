@@ -81,7 +81,17 @@ describe('Fase 4 — Camada de mappers (API -> View)', () => {
     const chart = mapAttendanceHistoryToChartView(buildAttendanceHistoryFixture());
     expect(chart.bars).toHaveLength(7);
     expect(chart.totalFormatted).toBe('463');
-    expect(chart.dailyAverageFormatted).toBe('66');
-    expect(chart.bars[3]?.ariaLabel).toBe('Qui: 92 atendimentos');
+    expect(chart.monthlyAverageFormatted).toBe('66');
+    expect(chart.bars[3]?.periodLabel).toBe('Ago/2025');
+    expect(chart.bars[3]?.ariaLabel).toBe('Ago/2025: 92 procedimentos');
+
+    // Média com casas decimais (2.090 / 6 meses) não pode virar "348,333" (= 348 mil).
+    const fracionada = mapAttendanceHistoryToChartView({
+      ...buildAttendanceHistoryFixture(),
+      total: 2090,
+      daily_average: 2090 / 6,
+    });
+    expect(fracionada.monthlyAverageFormatted).toBe('348');
+    expect(fracionada.totalFormatted).toBe('2.090');
   });
 });

@@ -17,7 +17,8 @@ const MONTHS_SHORT = [
   'dez',
 ] as const;
 
-const intFmt = new Intl.NumberFormat('pt-BR');
+// Sem casas decimais: 348.333 viraria "348,333", que no Brasil se lê como 348 mil.
+const intFmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const dec1Fmt = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,

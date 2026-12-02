@@ -408,15 +408,15 @@ export function buildAttendanceHistoryFixture(opts?: {
   isEstimate?: boolean;
   isStale?: boolean;
 }): AttendanceHistory {
-  // Barras exatas do protótipo: Seg 68, Ter 84, Qua 75, Qui 92, Sex 79, Sáb 47, Dom 18 (soma real = 463).
+  // Mesmo formato do back-end real: uma barra por competência mensal do SIA (soma = 463).
   const days = [
-    { date: '2025-05-22', weekday_label: 'Seg', attendances: 68 },
-    { date: '2025-05-23', weekday_label: 'Ter', attendances: 84 },
-    { date: '2025-05-24', weekday_label: 'Qua', attendances: 75 },
-    { date: '2025-05-25', weekday_label: 'Qui', attendances: 92 },
-    { date: '2025-05-26', weekday_label: 'Sex', attendances: 79 },
-    { date: '2025-05-27', weekday_label: 'Sáb', attendances: 47 },
-    { date: '2025-05-28', weekday_label: 'Dom', attendances: 18 },
+    { date: '2025-05-01', weekday_label: 'Mai/2025', attendances: 68 },
+    { date: '2025-06-01', weekday_label: 'Jun/2025', attendances: 84 },
+    { date: '2025-07-01', weekday_label: 'Jul/2025', attendances: 75 },
+    { date: '2025-08-01', weekday_label: 'Ago/2025', attendances: 92 },
+    { date: '2025-09-01', weekday_label: 'Set/2025', attendances: 79 },
+    { date: '2025-10-01', weekday_label: 'Out/2025', attendances: 47 },
+    { date: '2025-11-01', weekday_label: 'Nov/2025', attendances: 18 },
   ];
   const total = days.reduce((acc, d) => acc + d.attendances, 0);
   return {

@@ -45,3 +45,12 @@ def test_movimento_agora_nao_e_deduzido_da_producao_mensal(monkeypatch):
     _producao(monkeypatch, {202606: 5000})
     corpo = TestClient(app).get("/api/v1/ubs/1/metrics").json()
     assert corpo["movement_level"] is None
+def test_historico_e_mensal_com_rotulo_curto_e_media_por_mes(monkeypatch):
+    # Issues #20 e #21: o SIA publica meses, então cada barra é uma competência mensal.
+    _producao(monkeypatch, {202512: 30, 202601: 10, 202602: 20})
+    corpo = TestClient(app).get("/api/v1/ubs/1/attendance-history", params={"days": 2}).json()
+
+    assert [d["weekday_label"] for d in corpo["days"]] == ["Jan/2026", "Fev/2026"]
+    assert [d["date"] for d in corpo["days"]] == ["2026-01-01", "2026-02-01"]
+    assert corpo["total"] == 30
+    assert corpo["daily_average"] == 15  # média por mês do período

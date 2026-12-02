@@ -155,11 +155,15 @@ describe('Fase 3 — Medicamentos, Doenças e Sintomas e Detalhes da UBS', () =>
     expect(within(metricsSection).getByText('Moderado')).toBeInTheDocument();
     expect(within(metricsSection).getByText('18.420')).toBeInTheDocument();
 
-    // Gráfico de 7 dias com Recharts e soma exata da API = 463 e média = 66 (Issues #20 e #21 — US-04.4)
-    expect(await screen.findByText(/463 atendimentos na semana/i)).toBeInTheDocument();
-    expect(screen.getByLabelText('Gráfico Recharts de atendimentos diários')).toBeInTheDocument();
-    expect(screen.getByText('média por dia')).toBeInTheDocument();
-    expect(screen.getByLabelText('Qui: 92 atendimentos')).toBeInTheDocument();
+    // Gráfico mensal do SIA com Recharts, soma exata da API = 463 e média = 66 (Issues #20 e #21 — US-04.4)
+    expect(await screen.findByText(/463 procedimentos no período/i)).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Gráfico de procedimentos registrados por mês'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('média por mês')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ago/2025: 92 procedimentos')).toBeInTheDocument();
+    // Nada de "dia" ou "semana": a fonte oficial é mensal.
+    expect(screen.queryByText(/média por dia|na semana|Esta semana/i)).not.toBeInTheDocument();
 
     // Serviços e filtro por categoria (US-04.5)
     expect(screen.getByRole('heading', { level: 3, name: 'Clínica geral' })).toBeInTheDocument();

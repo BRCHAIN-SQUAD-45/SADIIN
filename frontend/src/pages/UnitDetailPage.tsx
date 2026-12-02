@@ -454,12 +454,10 @@ function UnitDetailContent({
           <article className="unit-panel flow-panel">
             <div className="unit-panel-head">
               <div>
-                <h2>Fluxo de atendimentos</h2>
-                <p>Média diária nos últimos sete dias</p>
+                <h2>Procedimentos registrados por mês</h2>
+                <p>Competências mais recentes publicadas no SIA/SUS</p>
               </div>
-              <span>
-                Esta semana <Icon name="chevron" size={13} />
-              </span>
+              <span>Dados parciais (SIA)</span>
             </div>
 
             {historyQuery.isLoading ? (
