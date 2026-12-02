@@ -10,16 +10,20 @@ interface UnitAttendanceChartProps {
 }
 
 /**
- * Gráfico de barras diário de atendimentos da UBS (Issues #20 e #21 — US-04.4).
- * Utiliza a biblioteca Recharts mantendo a identidade visual do protótipo e a
- * camada de acessibilidade por teclado/leitor de tela.
+ * Gráfico de barras de procedimentos registrados pela UBS por mês (Issues #20 e #21 — US-04.4).
+ * Cada barra é uma competência mensal do SIA/SUS: a fonte oficial não publica dados diários,
+ * então nada aqui fala em "dia" ou "semana". Usa Recharts e mantém a camada de acessibilidade
+ * por teclado/leitor de tela.
  */
 export function UnitAttendanceChart({ history, hoveredDay, onHoverDay }: UnitAttendanceChartProps) {
   const chart = mapAttendanceHistoryToChartView(history);
 
   return (
     <>
-      <div className="recharts-flow-wrapper" aria-label="Gráfico Recharts de atendimentos diários">
+      <div
+        className="recharts-flow-wrapper"
+        aria-label="Gráfico de procedimentos registrados por mês"
+      >
         <BarChart
           width={440}
           height={118}
@@ -27,14 +31,14 @@ export function UnitAttendanceChart({ history, hoveredDay, onHoverDay }: UnitAtt
           margin={{ top: 8, right: 8, left: 8, bottom: 0 }}
         >
           <XAxis
-            dataKey="weekdayLabel"
+            dataKey="periodLabel"
             axisLine={false}
             tickLine={false}
             tick={{ fill: '#6c8480', fontSize: 11, fontWeight: 700 }}
           />
           <Tooltip
             cursor={{ fill: '#eef5f3' }}
-            formatter={(value: number) => [`${value} atendimentos`, 'Volume diário']}
+            formatter={(value: number) => [`${value} procedimentos`, 'Total no mês']}
             contentStyle={{
               borderRadius: 7,
               border: '1px solid #dce8e5',
@@ -50,7 +54,11 @@ export function UnitAttendanceChart({ history, hoveredDay, onHoverDay }: UnitAtt
         </BarChart>
       </div>
 
-      <div className="flow-chart" role="list" aria-label="Atendimentos nos últimos 7 dias">
+      <div
+        className="flow-chart"
+        role="list"
+        aria-label="Procedimentos registrados nos últimos meses"
+      >
         {chart.bars.map((d) => {
           const isHovered = hoveredDay === d.date;
           return (
@@ -59,18 +67,18 @@ export function UnitAttendanceChart({ history, hoveredDay, onHoverDay }: UnitAtt
               role="listitem"
               tabIndex={0}
               className="flow-bar"
-              title={`${d.weekdayLabel}: ${d.attendances} atendimentos`}
+              title={`${d.periodLabel}: ${d.attendances} procedimentos`}
               aria-label={d.ariaLabel}
               onMouseEnter={() => onHoverDay(d.date)}
               onMouseLeave={() => onHoverDay(null)}
               onFocus={() => onHoverDay(d.date)}
               onBlur={() => onHoverDay(null)}
             >
-              <span>{isHovered ? `${d.attendances} atend.` : d.attendances}</span>
+              <span>{isHovered ? `${d.attendances} proc.` : d.attendances}</span>
               <div>
                 <i style={{ height: `${d.heightPct}%` }} />
               </div>
-              <small>{d.weekdayLabel}</small>
+              <small>{d.periodLabel}</small>
             </div>
           );
         })}
@@ -78,10 +86,11 @@ export function UnitAttendanceChart({ history, hoveredDay, onHoverDay }: UnitAtt
 
       <div className="chart-summary">
         <span>
-          <i /> {chart.totalFormatted} atendimentos na semana <ProvenanceTags meta={history.meta} />
+          <i /> {chart.totalFormatted} procedimentos no período{' '}
+          <ProvenanceTags meta={history.meta} />
         </span>
         <strong>
-          {chart.dailyAverageFormatted} <small>média por dia</small>
+          {chart.monthlyAverageFormatted} <small>média por mês</small>
         </strong>
       </div>
     </>

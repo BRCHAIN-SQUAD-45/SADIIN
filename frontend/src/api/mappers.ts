@@ -155,7 +155,8 @@ export function mapUnitMetricsToKpiView(metrics: UnitMetrics): UnitKpiView {
 
 interface AttendanceBarView {
   date: string;
-  weekdayLabel: string;
+  /** Mês de referência do SIA (ex.: "Nov/2026"). */
+  periodLabel: string;
   attendances: number;
   heightPct: number;
   ariaLabel: string;
@@ -164,7 +165,8 @@ interface AttendanceBarView {
 export interface AttendanceChartView {
   bars: AttendanceBarView[];
   totalFormatted: string;
-  dailyAverageFormatted: string;
+  /** Média por mês: o SIA publica competências mensais, não dias. */
+  monthlyAverageFormatted: string;
   isEstimate: boolean;
   isStale: boolean;
 }
@@ -174,7 +176,7 @@ export function mapAttendanceHistoryToChartView(history: AttendanceHistory): Att
   return {
     bars: history.days.map((d) => ({
       date: d.date,
-      weekdayLabel: d.weekday_label,
+      periodLabel: d.weekday_label,
       attendances: d.attendances,
       // Mínimo de 2% só para a barra continuar visível; não exagera meses com poucos atendimentos.
       heightPct:
@@ -183,10 +185,10 @@ export function mapAttendanceHistoryToChartView(history: AttendanceHistory): Att
             ? Math.max(2, Math.round((d.attendances / maxAttendances) * 100))
             : 0
           : Math.min(100, d.attendances),
-      ariaLabel: `${d.weekday_label}: ${d.attendances} atendimentos`,
+      ariaLabel: `${d.weekday_label}: ${d.attendances} procedimentos`,
     })),
     totalFormatted: formatInt(history.total),
-    dailyAverageFormatted: formatInt(history.daily_average),
+    monthlyAverageFormatted: formatInt(history.daily_average),
     isEstimate: history.meta.is_estimate,
     isStale: history.meta.is_stale,
   };
