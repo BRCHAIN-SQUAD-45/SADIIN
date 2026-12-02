@@ -22,6 +22,7 @@ from urllib.parse import urlparse
 import httpx
 
 from app.data.doencas_az import TOPICOS, TopicoAZ
+from app.database.condition_backup import obter_conteudo, salvar_conteudo
 from app.integrations import cid10
 from app.integrations.cache import TTLCache
 from app.search.fuzzy import rank_fuzzy_candidates
@@ -336,6 +337,7 @@ def ler_pagina(conteudo_html: str) -> dict:
     }
 
 
+
 async def _baixar_pagina(topico: TopicoAZ) -> dict:
     url = BASE_AZ + topico.caminho
 
@@ -344,22 +346,89 @@ async def _baixar_pagina(topico: TopicoAZ) -> dict:
             async with httpx.AsyncClient(
                 timeout=15.0,
                 follow_redirects=True,
-                headers={"User-Agent": USER_AGENT, "Accept-Language": "pt-BR"},
+                headers={
+                    "User-Agent": USER_AGENT,
+                    "Accept-Language": "pt-BR",
+                },
             ) as client:
                 response = await client.get(url)
                 response.raise_for_status()
-        return ler_pagina(response.text)
+
+        pagina = ler_pagina(response.text)
+
+        try:
+            await asyncio.to_thread(
+                salvar_conteudo,
+                _id(topico),
+                pagina,
+                url,
+            )
+        except RuntimeError as exc:
+            logger.debug(
+                "Backup da doença %s não salvo: %s",
+                _id(topico),
+                exc,
+            )
+        except Exception:
+            logger.exception(
+                "Não foi possível salvar o backup da doença %s",
+                _id(topico),
+            )
+
+        return pagina
 
     return await _pagina_cache.get_or_load(url, load)
 
 
+
+
 async def conteudo_da_pagina(topico: TopicoAZ) -> dict | None:
-    """Conteúdo da página oficial ou None se o gov.br falhar (o catálogo continua funcionando)."""
+    """Usa o gov.br e, em caso de falha, recupera a última cópia do PostgreSQL."""
     try:
         return await _baixar_pagina(topico)
+
     except (httpx.HTTPError, ValueError) as exc:
-        logger.warning("Falha ao ler %s no Saúde de A a Z: %s", topico.caminho, exc)
-        return None
+        logger.warning(
+            "Falha ao ler %s no Saúde de A a Z: %s",
+            topico.caminho,
+            exc,
+        )
+
+        try:
+            backup = await asyncio.to_thread(
+                obter_conteudo,
+                _id(topico),
+            )
+
+        except RuntimeError as exc:
+            logger.debug(
+                "Backup da doença %s indisponível: %s",
+                _id(topico),
+                exc,
+            )
+            return None
+
+        except Exception:
+            logger.exception(
+                "Não foi possível recuperar o backup da doença %s",
+                _id(topico),
+            )
+            return None
+
+        if not backup:
+            return None
+
+        pagina = dict(backup["content"])
+        fetched_at = backup.get("fetched_at")
+
+        pagina["_backup_fetched_at"] = (
+            fetched_at.isoformat()
+            if hasattr(fetched_at, "isoformat")
+            else str(fetched_at)
+        ) if fetched_at else None
+
+        return pagina
+
 
 
 # --- Saída no formato do contrato --------------------------------------------------------
@@ -401,9 +470,13 @@ async def detalhe(doenca: dict) -> dict:
             item["image_alt"] = ""
     item["meta"] = {
         "source": SOURCE,
-        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "fetched_at": (
+            pagina.get("_backup_fetched_at")
+            if pagina and pagina.get("_backup_fetched_at")
+            else datetime.now(timezone.utc).isoformat()
+        ),
         "is_estimate": False,
-        # Sem a página do gov.br, só os dados da CID-10 (sem sintomas/prevenção/tratamento).
-        "is_stale": pagina is None,
+        # O backup é útil, mas representa a última cópia conhecida, não uma consulta atual.
+        "is_stale": pagina is None or bool(pagina.get("_backup_fetched_at")),
     }
     return item

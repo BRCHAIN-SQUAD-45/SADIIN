@@ -47,3 +47,13 @@ Os números abaixo foram extraídos diretamente dos logs de execução (`input_t
 > **INT03:** mesma sessão do INT01 e do INT02. A parte do INT03 (com a revisão do Kanban) é a diferença, cerca de 208 mil tokens. Consumo do plano Pro: cerca de 57% do limite de 5 horas e 18% do limite semanal.
 
 > **INT04:** mesma sessão dos anteriores. A parte do INT04 (com a revisão do PR #67) é a diferença, cerca de 173 mil tokens. Consumo do plano Pro: cerca de 28% do limite de 5 horas e 26% do limite semanal.
+
+---
+
+## 4. Desenvolvimento de Banco de Dados — Issue #44 (Responsável: Back-end)
+
+| Data | Prompt / Etapa | Escopo Entregue | Ferramenta / Plano | Interações / Tokens medidos | Custo monetário de IA |
+|---|---|---|---|---|---|
+| 30/11/2026 | [`DB01`](./prompts/DB01-backup-persistente-doencas.md) | Implementação de backup persistente do conteúdo de doenças em PostgreSQL, recuperação de conteúdo armazenado quando o gov.br estiver indisponível e testes automatizados | ChatGPT; plano não informado | Não disponibilizado | Não mensurável com os dados disponíveis |
+
+> **Nota de transparência:** não foram fornecidos registros de tokens de entrada e saída, consumo de créditos ou preço por chamada. Portanto, não foi estimado nenhum valor. A ausência desses dados não significa custo zero.
