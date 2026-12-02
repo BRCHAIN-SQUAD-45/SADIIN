@@ -140,7 +140,6 @@ export function Header() {
             setCepError(
               'Não foi possível identificar o município. Selecione a cidade manualmente.',
             );
-            setPickerOpen(false);
           });
       },
       () => {

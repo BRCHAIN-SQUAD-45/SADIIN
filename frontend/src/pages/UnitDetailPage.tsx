@@ -123,6 +123,7 @@ function UnitDetailContent({
   const servicesQuery = useUnitServices(cnes, selectedServiceCategory);
   const staffQuery = useUnitStaff(cnes);
   const [selectorOpen, setSelectorOpen] = useState(false);
+  const [routesOpen, setRoutesOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const selectorRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -340,7 +341,19 @@ function UnitDetailContent({
               <a href={buildTelHref(unit.phone)}>
                 <Icon name="phone" size={17} /> Ligar
               </a>
-              <UnitRoutes unit={unit} origin={routeOrigin} />
+              <button
+                type="button"
+                className="primary"
+                aria-expanded={routesOpen}
+                onClick={() => setRoutesOpen((prev) => !prev)}
+              >
+                <Icon name="pin" size={17} /> Como chegar
+              </button>
+              {routesOpen && (
+                <div className="unit-routes-popover">
+                  <UnitRoutes unit={unit} origin={routeOrigin} />
+                </div>
+              )}
             </div>
           </section>
         )}

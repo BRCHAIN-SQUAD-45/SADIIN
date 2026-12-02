@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -143,6 +143,8 @@ describe('Fase 3 — Medicamentos, Doenças e Sintomas e Detalhes da UBS', () =>
       'href',
       'tel:+551133330180',
     );
+    expect(screen.queryByRole('link', { name: /A pé/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Como chegar/i }));
     expect(screen.getByRole('link', { name: /A pé/i })).toHaveAttribute(
       'href',
       expect.stringContaining('travelmode=walking'),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { directionsUrl, nearestBasicUnit } from './UnitRoutes';
+import { directionsUrl, nearestBasicUnit } from './unitRouteUtils';
 import { toUnitSummary, unitsFixture } from '../../mocks/fixtures/meta';
 
 const fixture = unitsFixture[0];

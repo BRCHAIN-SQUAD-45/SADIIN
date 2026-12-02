@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import { nearestBasicUnit, UnitRoutes } from './UnitRoutes';
+import { UnitRoutes } from './UnitRoutes';
+import { nearestBasicUnit } from './unitRouteUtils';
 import { Link } from 'react-router-dom';
 import L from 'leaflet';
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
@@ -87,7 +88,7 @@ export function NearbyUnitsMap({
         <MapContainer
           center={[centerLat, centerLng]}
           zoom={14}
-          scrollWheelZoom={true}
+          scrollWheelZoom={false}
           className="map-leaflet-container"
           attributionControl={true}
         >
