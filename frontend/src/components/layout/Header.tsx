@@ -137,7 +137,9 @@ export function Header() {
           })
           .catch((error) => {
             console.warn('[GPS Header] Falha ao resolver localização:', error);
-            setCepError('Não foi possível identificar o município. Selecione a cidade manualmente.');
+            setCepError(
+              'Não foi possível identificar o município. Selecione a cidade manualmente.',
+            );
             setPickerOpen(false);
           });
       },

@@ -4,15 +4,25 @@ export function nearestBasicUnit(units: UnitSummary[], origin?: { lat: number; l
   const distance = (u: UnitSummary) => {
     if (!origin) return u.distance_m ?? Infinity;
     const rad = Math.PI / 180;
-    const a = Math.sin((u.lat-origin.lat)*rad/2)**2 + Math.cos(origin.lat*rad)*Math.cos(u.lat*rad)*Math.sin((u.lng-origin.lng)*rad/2)**2;
-    return 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1,a)));
+    const a =
+      Math.sin(((u.lat - origin.lat) * rad) / 2) ** 2 +
+      Math.cos(origin.lat * rad) *
+        Math.cos(u.lat * rad) *
+        Math.sin(((u.lng - origin.lng) * rad) / 2) ** 2;
+    return 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
   };
   return units
-    .filter((u) => u.kind === 'ubs' && Number.isFinite(u.lat) && Number.isFinite(u.lng) && u.lat >= -34 && u.lat <= 6 && u.lng >= -74 && u.lng <= -28)
-    .sort(
-      (a, b) =>
-        distance(a) - distance(b) || a.name.localeCompare(b.name),
-    )[0];
+    .filter(
+      (u) =>
+        u.kind === 'ubs' &&
+        Number.isFinite(u.lat) &&
+        Number.isFinite(u.lng) &&
+        u.lat >= -34 &&
+        u.lat <= 6 &&
+        u.lng >= -74 &&
+        u.lng <= -28,
+    )
+    .sort((a, b) => distance(a) - distance(b) || a.name.localeCompare(b.name))[0];
 }
 
 export function directionsUrl(

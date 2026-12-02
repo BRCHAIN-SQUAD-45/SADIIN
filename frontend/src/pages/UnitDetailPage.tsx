@@ -131,7 +131,10 @@ function UnitDetailContent({
 
   const unit = detailQuery.data;
   const { location: routeLocation } = useLocationSelection();
-  const routeOrigin = routeLocation.lat !== null && routeLocation.lng !== null ? {lat: routeLocation.lat, lng: routeLocation.lng} : undefined;
+  const routeOrigin =
+    routeLocation.lat !== null && routeLocation.lng !== null
+      ? { lat: routeLocation.lat, lng: routeLocation.lng }
+      : undefined;
   const metrics = metricsQuery.data;
   const history = historyQuery.data;
   const services = servicesQuery.data ?? [];

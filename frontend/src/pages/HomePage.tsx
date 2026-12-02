@@ -67,18 +67,32 @@ export function HomePage() {
   const [placeError, setPlaceError] = useState('');
   const [gpsAccuracyNotice, setGpsAccuracyNotice] = useState('');
   const geo = useGeolocation();
-  const [draftPosition, setDraftPosition] = useState<{lat:number; lng:number} | null>(null);
+  const [draftPosition, setDraftPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const confirmPosition = async () => {
     if (!draftPosition) return;
     setConfirming(true);
     try {
-      const resolved = await apiGet('GET /locations/resolve', '/locations/resolve', ResolveLocationSchema, {params: draftPosition});
-      selectLocation({...draftPosition, ...resolved, label: `${resolved.cityName}, ${resolved.uf}`});
+      const resolved = await apiGet(
+        'GET /locations/resolve',
+        '/locations/resolve',
+        ResolveLocationSchema,
+        { params: draftPosition },
+      );
+      selectLocation({
+        ...draftPosition,
+        ...resolved,
+        label: `${resolved.cityName}, ${resolved.uf}`,
+      });
       setDraftPosition(null);
       setPlaceError('');
-    } catch { setPlaceError('Não foi possível confirmar o município. Tente novamente ou selecione a cidade no menu.'); }
-    finally { setConfirming(false); }
+    } catch {
+      setPlaceError(
+        'Não foi possível confirmar o município. Tente novamente ou selecione a cidade no menu.',
+      );
+    } finally {
+      setConfirming(false);
+    }
   };
 
   useEffect(() => {
@@ -187,7 +201,9 @@ export function HomePage() {
           })
           .catch((error) => {
             console.warn('[GPS HomePage] Falha ao resolver localização:', error);
-            setPlaceError('Não foi possível identificar o município. Selecione a cidade manualmente.');
+            setPlaceError(
+              'Não foi possível identificar o município. Selecione a cidade manualmente.',
+            );
           });
       },
       () => {
@@ -210,7 +226,11 @@ export function HomePage() {
       ? { lat: location.lat, lng: location.lng, isUser: true }
       : nearestUnit
         ? { lat: nearestUnit.lat, lng: nearestUnit.lng, isUser: false }
-        : { lat: DEFAULT_LOCATION.lat ?? -23.5489, lng: DEFAULT_LOCATION.lng ?? -46.6388, isUser: false };
+        : {
+            lat: DEFAULT_LOCATION.lat ?? -23.5489,
+            lng: DEFAULT_LOCATION.lng ?? -46.6388,
+            isUser: false,
+          };
 
   const showSearchPanel =
     Boolean(feedbackBanner) || (debouncedText.trim().length >= 2 && searchQuery.data !== undefined);
@@ -573,7 +593,12 @@ export function HomePage() {
                       <Icon name="phone" size={16} /> {nearestUnit.phone}
                     </span>
                   )}
-                  <UnitRoutes unit={nearestUnit} origin={mapCenter.isUser ? {lat: mapCenter.lat, lng: mapCenter.lng} : undefined} />
+                  <UnitRoutes
+                    unit={nearestUnit}
+                    origin={
+                      mapCenter.isUser ? { lat: mapCenter.lat, lng: mapCenter.lng } : undefined
+                    }
+                  />
                 </div>
               </div>
             )}
@@ -585,10 +610,31 @@ export function HomePage() {
               Ver todas as unidades próximas <Icon name="arrow" size={17} />
             </Link>
             <div className="location-adjustment">
-              {draftPosition ? <>
-                <button type="button" disabled={confirming} onClick={() => void confirmPosition()}>Confirmar posição</button>
-                <button type="button" disabled={confirming} onClick={() => setDraftPosition(null)}>Cancelar</button>
-              </> : <button type="button" onClick={() => setDraftPosition({lat: mapCenter.lat, lng: mapCenter.lng})}>Ajustar localização no mapa</button>}
+              {draftPosition ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={confirming}
+                    onClick={() => void confirmPosition()}
+                  >
+                    Confirmar posição
+                  </button>
+                  <button
+                    type="button"
+                    disabled={confirming}
+                    onClick={() => setDraftPosition(null)}
+                  >
+                    Cancelar
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setDraftPosition({ lat: mapCenter.lat, lng: mapCenter.lng })}
+                >
+                  Ajustar localização no mapa
+                </button>
+              )}
               {draftPosition && <p>Arraste o ponto azul até sua posição e confirme.</p>}
               {draftPosition && placeError && <p role="alert">{placeError}</p>}
             </div>
@@ -600,7 +646,7 @@ export function HomePage() {
             centerLng={draftPosition?.lng ?? mapCenter.lng}
             showUserMarker={Boolean(draftPosition) || mapCenter.isUser}
             editing={Boolean(draftPosition) && !confirming}
-            onPositionChange={(lat, lng) => setDraftPosition({lat, lng})}
+            onPositionChange={(lat, lng) => setDraftPosition({ lat, lng })}
             accuracy={draftPosition ? undefined : geo.coords?.accuracy}
           />
         </div>

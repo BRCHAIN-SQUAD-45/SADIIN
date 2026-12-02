@@ -890,10 +890,32 @@
   line-height: 1.4;
 }
 
-.location-adjustment { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
-.location-adjustment button { padding:8px; border:1px solid #087f70; border-radius:8px; background:white; color:#087f70; }
+.location-adjustment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.location-adjustment button {
+  padding: 8px;
+  border: 1px solid #087f70;
+  border-radius: 8px;
+  background: white;
+  color: #087f70;
+}
 
 /* Ajuste de localização: controles compactos dentro da coluna de informações. */
-.nearby-copy .location-adjustment { align-items: center; }
-.nearby-copy .location-adjustment button { flex: 0 1 auto; align-self: center; font-size: var(--fs-10); cursor: pointer; }
-.nearby-copy .location-adjustment p { flex-basis: 100%; margin: 0; font-size: var(--fs-9); }
+.nearby-copy .location-adjustment {
+  align-items: center;
+}
+.nearby-copy .location-adjustment button {
+  flex: 0 1 auto;
+  align-self: center;
+  font-size: var(--fs-10);
+  cursor: pointer;
+}
+.nearby-copy .location-adjustment p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--fs-9);
+}

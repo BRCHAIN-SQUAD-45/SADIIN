@@ -60,15 +60,19 @@ export function NearbyUnitsMap({
   // Sem UBS retornadas, o mapa fica sem pinos: nunca exibimos unidades fictícias.
   const effectiveUnits = useMemo(
     () =>
-      units.filter(
-        (u) =>
-          Number.isFinite(u.lat) &&
-          Number.isFinite(u.lng) &&
-          u.lat >= -34 &&
-          u.lat <= 6 &&
-          u.lng >= -74 &&
-          u.lng <= -28,
-      ).filter((u, index, all) => all.findIndex((other) => other.cnes_code === u.cnes_code) === index),
+      units
+        .filter(
+          (u) =>
+            Number.isFinite(u.lat) &&
+            Number.isFinite(u.lng) &&
+            u.lat >= -34 &&
+            u.lat <= 6 &&
+            u.lng >= -74 &&
+            u.lng <= -28,
+        )
+        .filter(
+          (u, index, all) => all.findIndex((other) => other.cnes_code === u.cnes_code) === index,
+        ),
     [units],
   );
   const nearest = nearestBasicUnit(effectiveUnits, { lat: centerLat, lng: centerLng });
