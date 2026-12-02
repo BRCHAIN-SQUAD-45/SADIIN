@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { SearchType } from '../api/types';
 import { apiGet } from '../api/client';
 import { geocodeLocation } from '../api/endpoints';
+import { nearestBasicUnit, UnitRoutes } from '../components/map/UnitRoutes';
 import { NearbyUnitsMap } from '../components/map/NearbyUnitsMap';
 import { DidYouMean } from '../components/search/DidYouMean';
 import { foiCorrigido } from '../utils/busca';
@@ -19,7 +20,6 @@ import { useNearbyUnits } from '../features/units/useNearbyUnits';
 import { useDebounce } from '../hooks/useDebounce';
 import { useGeolocation } from '../hooks/useGeolocation';
 import {
-  buildRouteUrl,
   formatClosesAt,
   formatDistanceLabel,
   formatEstablishmentsShort,
@@ -67,6 +67,19 @@ export function HomePage() {
   const [placeError, setPlaceError] = useState('');
   const [gpsAccuracyNotice, setGpsAccuracyNotice] = useState('');
   const geo = useGeolocation();
+  const [draftPosition, setDraftPosition] = useState<{lat:number; lng:number} | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const confirmPosition = async () => {
+    if (!draftPosition) return;
+    setConfirming(true);
+    try {
+      const resolved = await apiGet('GET /locations/resolve', '/locations/resolve', ResolveLocationSchema, {params: draftPosition});
+      selectLocation({...draftPosition, ...resolved, label: `${resolved.cityName}, ${resolved.uf}`});
+      setDraftPosition(null);
+      setPlaceError('');
+    } catch { setPlaceError('Não foi possível confirmar o município. Tente novamente ou selecione a cidade no menu.'); }
+    finally { setConfirming(false); }
+  };
 
   useEffect(() => {
     setPlaceInput(location.label);
@@ -174,12 +187,7 @@ export function HomePage() {
           })
           .catch((error) => {
             console.warn('[GPS HomePage] Falha ao resolver localização:', error);
-            selectLocation({
-              ...location,
-              lat: coords.lat,
-              lng: coords.lng,
-              label: 'Localização atual',
-            });
+            setPlaceError('Não foi possível identificar o município. Selecione a cidade manualmente.');
           });
       },
       () => {
@@ -194,15 +202,15 @@ export function HomePage() {
     establishmentsCount != null ? formatEstablishmentsShort(establishmentsCount) : '—';
   const sourcesCountLabel = metaQuery.data ? `${metaQuery.data.sources_count} fontes` : '—';
 
-  const nearestUnit = nearbyQuery.data?.[0];
-  const mapUnits = nearbyQuery.data?.slice(0, 6) ?? [];
+  const nearestUnit = nearestBasicUnit(nearbyQuery.data ?? []) ?? nearbyQuery.data?.[0];
+  const mapUnits = nearbyQuery.data ?? [];
   // Sem coordenadas da cidade (IBGE não publica), centraliza na primeira UBS retornada.
   const mapCenter =
     location.lat !== null && location.lng !== null
       ? { lat: location.lat, lng: location.lng, isUser: true }
       : nearestUnit
         ? { lat: nearestUnit.lat, lng: nearestUnit.lng, isUser: false }
-        : { lat: DEFAULT_LOCATION.lat!, lng: DEFAULT_LOCATION.lng!, isUser: false };
+        : { lat: DEFAULT_LOCATION.lat ?? -23.5489, lng: DEFAULT_LOCATION.lng ?? -46.6388, isUser: false };
 
   const showSearchPanel =
     Boolean(feedbackBanner) || (debouncedText.trim().length >= 2 && searchQuery.data !== undefined);
@@ -565,13 +573,7 @@ export function HomePage() {
                       <Icon name="phone" size={16} /> {nearestUnit.phone}
                     </span>
                   )}
-                  <a
-                    href={buildRouteUrl(nearestUnit.lat, nearestUnit.lng, nearestUnit.name)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Icon name="route" size={16} /> Ver rota
-                  </a>
+                  <UnitRoutes unit={nearestUnit} origin={mapCenter.isUser ? {lat: mapCenter.lat, lng: mapCenter.lng} : undefined} />
                 </div>
               </div>
             )}
@@ -582,13 +584,24 @@ export function HomePage() {
             >
               Ver todas as unidades próximas <Icon name="arrow" size={17} />
             </Link>
+            <div className="location-adjustment">
+              {draftPosition ? <>
+                <button type="button" disabled={confirming} onClick={() => void confirmPosition()}>Confirmar posição</button>
+                <button type="button" disabled={confirming} onClick={() => setDraftPosition(null)}>Cancelar</button>
+              </> : <button type="button" onClick={() => setDraftPosition({lat: mapCenter.lat, lng: mapCenter.lng})}>Ajustar localização no mapa</button>}
+              {draftPosition && <p>Arraste o ponto azul até sua posição e confirme.</p>}
+              {draftPosition && placeError && <p role="alert">{placeError}</p>}
+            </div>
           </div>
 
           <NearbyUnitsMap
             units={mapUnits}
-            centerLat={mapCenter.lat}
-            centerLng={mapCenter.lng}
-            showUserMarker={mapCenter.isUser}
+            centerLat={draftPosition?.lat ?? mapCenter.lat}
+            centerLng={draftPosition?.lng ?? mapCenter.lng}
+            showUserMarker={Boolean(draftPosition) || mapCenter.isUser}
+            editing={Boolean(draftPosition) && !confirming}
+            onPositionChange={(lat, lng) => setDraftPosition({lat, lng})}
+            accuracy={draftPosition ? undefined : geo.coords?.accuracy}
           />
         </div>
       </section>

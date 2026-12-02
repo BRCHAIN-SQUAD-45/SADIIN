@@ -143,9 +143,17 @@ describe('Fase 3 — Medicamentos, Doenças e Sintomas e Detalhes da UBS', () =>
       'href',
       'tel:+551133330180',
     );
-    expect(screen.getByRole('link', { name: /Como chegar/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /A pé/i })).toHaveAttribute(
       'href',
-      expect.stringContaining('google.com/maps/dir/'),
+      expect.stringContaining('travelmode=walking'),
+    );
+    expect(screen.getByRole('link', { name: /Carro/i })).toHaveAttribute(
+      'href',
+      expect.stringContaining('travelmode=driving'),
+    );
+    expect(screen.getByRole('link', { name: /Ônibus/i })).toHaveAttribute(
+      'href',
+      expect.stringContaining('travelmode=transit'),
     );
 
     // KPIs (US-04.3)

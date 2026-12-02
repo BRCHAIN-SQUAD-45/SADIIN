@@ -137,12 +137,7 @@ export function Header() {
           })
           .catch((error) => {
             console.warn('[GPS Header] Falha ao resolver localização:', error);
-            selectLocation({
-              ...location,
-              lat: coords.lat,
-              lng: coords.lng,
-              label: 'Localização atual',
-            });
+            setCepError('Não foi possível identificar o município. Selecione a cidade manualmente.');
             setPickerOpen(false);
           });
       },

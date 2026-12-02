@@ -25,8 +25,8 @@ export const DEFAULT_LOCATION: SelectedLocation = {
   uf: 'SP',
   cityName: 'São Paulo',
   ibgeCode: getEnv().VITE_DEFAULT_CITY_IBGE,
-  lat: -23.5489,
-  lng: -46.6388,
+  lat: null,
+  lng: null,
   label: 'São Paulo, SP',
 };
 
