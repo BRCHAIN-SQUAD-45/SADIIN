@@ -20,12 +20,27 @@ import {
   unitsFixture,
   unitServicesFixture,
 } from './fixtures/meta';
+import {
+  cidadeMaisProxima,
+  cidadePorCep,
+  cidadePorIbge,
+  cidadePorTexto,
+  norm,
+  termoParecido,
+  unidadesDaCidade,
+} from './demo';
 
-const norm = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
+/** Munic\u00edpio das UBS de demonstra\u00e7\u00e3o: c\u00f3digo IBGE, sen\u00e3o o GPS, sen\u00e3o S\u00e3o Paulo (padr\u00e3o). */
+function cidadeDaConsulta(url: URL) {
+  const ibge = url.searchParams.get('city_ibge');
+  if (ibge) return cidadePorIbge(ibge);
+  const lat = Number(url.searchParams.get('lat'));
+  const lng = Number(url.searchParams.get('lng'));
+  if (url.searchParams.has('lat') && Number.isFinite(lat) && Number.isFinite(lng)) {
+    return cidadeMaisProxima(lat, lng);
+  }
+  return cidadePorIbge('3550308');
+}
 
 /**
  * Um handler por endpoint do contrato (seção 6.2), respondendo exatamente no formato dos schemas.
@@ -60,11 +75,18 @@ export const handlers = [
         });
       }
 
-      const { matchedTerm, fallback, confidence } = evaluateMockSearchFallback(
-        q,
-        type,
-        scenarios.has('fallback'),
-      );
+      const avaliacao = evaluateMockSearchFallback(q, type, scenarios.has('fallback'));
+      const { fallback, confidence } = avaliacao;
+      // Como o back-end real (#64/#99): sem trecho exato, tenta o nome mais parecido.
+      const nomes = [
+        ...(type === 'all' || type === 'medications' ? medicationsFixture.map((m) => m.name) : []),
+        ...(type === 'all' || type === 'conditions'
+          ? conditionsFixture.map((c) => c.popular_name)
+          : []),
+      ];
+      const matchedTerm =
+        avaliacao.matchedTerm ??
+        (nomes.some((n) => norm(n).includes(norm(q))) ? undefined : termoParecido(q, nomes));
 
       if (fallback) {
         return okJson({
@@ -162,13 +184,21 @@ export const handlers = [
       const page = Math.max(1, Number(url.searchParams.get('page') ?? 1));
       const pageSize = Math.max(1, Number(url.searchParams.get('page_size') ?? 20));
 
-      const filtered = scenarios.has('empty')
-        ? []
-        : medicationsFixture.filter((m) => {
-            const byCat = !category || category === 'todos' || m.category_id === category;
-            const byText = !q || norm(m.name).includes(q) || norm(m.subtitle).includes(q);
-            return byCat && byText;
-          });
+      const filtrar = (texto: string) =>
+        medicationsFixture.filter((m) => {
+          const byCat = !category || category === 'todos' || m.category_id === category;
+          const byText = !texto || norm(m.name).includes(texto) || norm(m.subtitle).includes(texto);
+          return byCat && byText;
+        });
+      let filtered = scenarios.has('empty') ? [] : filtrar(q);
+      if (!scenarios.has('empty') && q && filtered.length === 0) {
+        // Erro de digitação ("diprona"): usa o nome mais parecido, como o back-end real (#99).
+        const parecido = termoParecido(
+          q,
+          medicationsFixture.map((m) => m.name),
+        );
+        if (parecido) filtered = filtrar(norm(parecido));
+      }
 
       return okJson({
         items: filtered.slice((page - 1) * pageSize, page * pageSize),
@@ -242,9 +272,11 @@ export const handlers = [
 
   http.get(
     api('/ubs/nearby'),
-    withScenario((_info, { scenarios }) => {
+    withScenario(({ request }, { scenarios }) => {
       if (scenarios.has('empty')) return okJson([]);
-      return okJson(unitsFixture.map(toUnitSummary));
+      // Só há UBS de demonstração em São Paulo: outra cidade recebe lista vazia, não UBS de SP (#100).
+      const cidade = cidadeDaConsulta(new URL(request.url));
+      return okJson(unidadesDaCidade(unitsFixture, cidade).map(toUnitSummary));
     }),
   ),
 
@@ -255,7 +287,7 @@ export const handlers = [
       const q = norm(url.searchParams.get('q') ?? '');
       const items = scenarios.has('empty')
         ? []
-        : unitsFixture
+        : unidadesDaCidade(unitsFixture, cidadeDaConsulta(url))
             .filter((u) => !q || norm(u.name).includes(q) || norm(u.address).includes(q))
             .map(toUnitSummary);
       return okJson({
@@ -332,6 +364,41 @@ export const handlers = [
   http.get(
     api('/locations/states'),
     withScenario(() => okJson(statesFixture)),
+  ),
+
+  http.get(
+    api('/locations/geocode'),
+    withScenario(({ request }) => {
+      const q = new URL(request.url).searchParams.get('q') ?? '';
+      const cidade = cidadePorCep(q) ?? cidadePorTexto(q);
+      if (!cidade || cidade.lat === undefined || cidade.lng === undefined) {
+        return errorResponse(
+          404,
+          'NOT_FOUND',
+          'Nos dados de demonstração só há CEPs de SP, RJ, DF, MG e BA.',
+        );
+      }
+      return okJson({
+        ibgeCode: cidade.ibge_code,
+        uf: cidade.uf,
+        cityName: cidade.name,
+        lat: cidade.lat,
+        lng: cidade.lng,
+        label: `${cidade.name} - ${cidade.uf}`,
+      });
+    }),
+  ),
+
+  http.get(
+    api('/locations/resolve'),
+    withScenario(({ request }) => {
+      const url = new URL(request.url);
+      const cidade = cidadeMaisProxima(
+        Number(url.searchParams.get('lat')),
+        Number(url.searchParams.get('lng')),
+      );
+      return okJson({ ibgeCode: cidade.ibge_code, uf: cidade.uf, cityName: cidade.name });
+    }),
   ),
 
   http.get(
