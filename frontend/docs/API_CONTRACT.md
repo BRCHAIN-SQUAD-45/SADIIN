@@ -333,6 +333,8 @@ Retorna `ConditionDetail` (campos de `Condition` + `prevention: string[]`, `trea
 
 #### `GET /api/v1/ubs/{cnes}/metrics`
 
+- `avg_wait_minutes`, `movement_level`, `capacity_pct` e `registered_coverage` podem vir `null` quando não há fonte oficial (o front mostra "Não informado"). Hoje o back-end real devolve `null` em todos, porque eles dependem de dado em tempo real do e-SUS APS (issue #48).
+
 ```json
 {
   "attendances_month": 3842,

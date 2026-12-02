@@ -40,6 +40,11 @@ def test_sem_producao_publicada(monkeypatch):
     assert corpo["reference_month"] is None
 
 
+def test_movimento_agora_nao_e_deduzido_da_producao_mensal(monkeypatch):
+    # Mesmo com muitos procedimentos no mês, não há dado em tempo real para "Movimento agora".
+    _producao(monkeypatch, {202606: 5000})
+    corpo = TestClient(app).get("/api/v1/ubs/1/metrics").json()
+    assert corpo["movement_level"] is None
 def test_historico_e_mensal_com_rotulo_curto_e_media_por_mes(monkeypatch):
     # Issues #20 e #21: o SIA publica meses, então cada barra é uma competência mensal.
     _producao(monkeypatch, {202512: 30, 202601: 10, 202602: 20})

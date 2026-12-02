@@ -69,6 +69,12 @@ describe('Fase 4 — Camada de mappers (API -> View)', () => {
     );
     expect(estimated.waitCaption).toBe('Estimativa baseada em histórico');
     expect(estimated.isEstimate).toBe(true);
+
+    // Sem fonte em tempo real: nada de "Baixo" nem "Estimativa para hoje".
+    const semDado = mapUnitMetricsToKpiView(buildUnitMetricsFixture('9990003'));
+    expect(semDado.movementLabel).toBe('Não informado');
+    expect(semDado.waitMinutesLabel).toBe('Não informado');
+    expect(semDado.waitCaption).toBe('A fonte oficial não informa');
   });
 
   it('mapeia AttendanceHistory para AttendanceChartView com soma e média da API', () => {

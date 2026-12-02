@@ -404,9 +404,11 @@ function UnitDetailContent({
                       : 'Não informado'}
                   </strong>
                   <p>
-                    {metrics.meta.is_estimate
-                      ? 'Estimativa baseada em histórico'
-                      : 'Estimativa para hoje'}
+                    {metrics.avg_wait_minutes === null
+                      ? 'A fonte oficial não informa'
+                      : metrics.meta.is_estimate
+                        ? 'Estimativa baseada em histórico'
+                        : 'Estimativa para hoje'}
                   </p>
                 </div>
               </article>
@@ -419,10 +421,12 @@ function UnitDetailContent({
                   <small>MOVIMENTO AGORA</small>
                   <strong>{formatMovementLabel(metrics.movement_level)}</strong>
                   <p>
-                    {metrics.meta.is_estimate ? (
+                    {metrics.movement_level === null ? (
+                      'Sem dado em tempo real'
+                    ) : metrics.meta.is_estimate ? (
                       <ProvenanceTags meta={metrics.meta} />
                     ) : (
-                      'Melhor horário após 14h'
+                      metrics.best_time_hint
                     )}
                   </p>
                 </div>
