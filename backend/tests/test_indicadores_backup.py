@@ -116,15 +116,16 @@ def test_salvar_painel_regional_faz_upsert_com_jsonb_e_registra_sincronizacao(mo
     assert params_sync[4] == 4
 
 
-def test_salvar_painel_parcial_nao_sobrescreve_snapshot_completo(monkeypatch):
+def test_salvar_painel_parcial_pula_snapshot_e_registra_parcial(monkeypatch):
     conn = _FakeConn()
     monkeypatch.setattr(indicadores_backup, "conectar_banco", lambda: conn)
 
-    indicadores_backup.salvar_painel_regional("5300108", "DF", _painel_exemplo(is_stale=True))
+    qtd = indicadores_backup.salvar_painel_regional("5300108", "DF", _painel_exemplo(is_stale=True))
 
-    sql_snapshot, _ = conn.calls[0]
-    assert "DO NOTHING" in sql_snapshot
-    assert conn.calls[4][1][3] == "PARCIAL"
+    assert qtd == 3  # apenas os 3 indicadores individuais, sem gravar snapshot
+    assert len(conn.calls) == 4  # 3 upserts individuais + 1 insert em sincronizacao_fonte
+    assert all(params[2] != indicadores_backup.INDICADOR_SNAPSHOT_KEY for _, params in conn.calls[:3])
+    assert conn.calls[3][1][3] == "PARCIAL"
 
 
 def test_montar_painel_limita_gravacao_e_ignora_parcial(monkeypatch):

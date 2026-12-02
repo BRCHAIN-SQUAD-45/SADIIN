@@ -1,3 +1,4 @@
+
 # Repositório de Prompts Versionados (Item 1.4)
 
 Esta pasta armazena os prompts utilizados pelo **Squad 45 (SADIIN / BRchain)** separados por arquivo e versionados no Git.
@@ -19,5 +20,6 @@ Esta pasta armazena os prompts utilizados pelo **Squad 45 (SADIIN / BRchain)** s
 | **INT02** | [`INT02-desempenho-ubs-e-noticias.md`](./INT02-desempenho-ubs-e-noticias.md) | Issues #62 e #57: ficha da UBS de ~30 s para < 1 s com cache e notícias oficiais do gov.br na Home | `v1.0` |
 | **INT03** | [`INT03-doencas-e-busca-global.md`](./INT03-doencas-e-busca-global.md) | Issues #43, #46 e #33: catálogo de doenças (Saúde de A a Z + CID-10) e busca global nos três catálogos | `v1.0` |
 | **INT04** | [`INT04-busca-tolerante-a-erros.md`](./INT04-busca-tolerante-a-erros.md) | Issue #64: busca tolerante a erros de 10–30 s para < 0,5 s (índice de vocabulário) e "Você quis dizer?" no portal | `v1.0` |
+| **DB01** | [`DB01-backup-persistente-doencas.md`](./DB01-backup-persistente-doencas.md) | Issue #44: backup persistente do conteúdo de doenças e recuperação quando o gov.br estiver indisponível | `v1.0` |
 
-> **Integração:** prompts `INT01` a `INT04` (Nícolas). **Back-end e IA:** Os prompts das integrações Python/FastAPI e RAG serão adicionados nas respectivas branches pelos responsáveis de Back-end e IA.
+> **Integração:** prompts `INT01` a `INT04` (Nícolas). **Back-end e IA:** o prompt `DB01` registra a implementação de backup persistente da issue #44. Outros prompts de integrações Python/FastAPI e RAG devem ser adicionados pelos respectivos responsáveis.

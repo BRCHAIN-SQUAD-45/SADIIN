@@ -73,39 +73,36 @@ def salvar_painel_regional(
 
     with conectar_banco() as conn:
         # 1. Snapshot completo do payload para fallback direto do endpoint.
-        # Se o painel for parcial (is_stale=True), não sobrescreve um snapshot completo já salvo.
-        snapshot_conflict = (
-            "ON CONFLICT (codigo_ibge, indicador, periodo_referencia) DO NOTHING"
-            if meta.get("is_stale")
-            else """ON CONFLICT (codigo_ibge, indicador, periodo_referencia) DO UPDATE SET
-                uf = COALESCE(EXCLUDED.uf, indicador_regional.uf),
-                valor_texto = COALESCE(EXCLUDED.valor_texto, indicador_regional.valor_texto),
-                fonte = EXCLUDED.fonte,
-                payload = EXCLUDED.payload,
-                coletado_em = CURRENT_TIMESTAMP"""
-        )
-        conn.execute(
-            f"""
-            INSERT INTO indicador_regional (
-                codigo_ibge, uf, indicador, valor_numerico, valor_texto,
-                unidade, periodo_referencia, fonte, payload, coletado_em
+        # Se o painel for parcial (is_stale=True), pula o snapshot para não esconder
+        # um snapshot completo de mês anterior no fallback.
+        if not meta.get("is_stale"):
+            conn.execute(
+                """
+                INSERT INTO indicador_regional (
+                    codigo_ibge, uf, indicador, valor_numerico, valor_texto,
+                    unidade, periodo_referencia, fonte, payload, coletado_em
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
+                ON CONFLICT (codigo_ibge, indicador, periodo_referencia) DO UPDATE SET
+                    uf = COALESCE(EXCLUDED.uf, indicador_regional.uf),
+                    valor_texto = COALESCE(EXCLUDED.valor_texto, indicador_regional.valor_texto),
+                    fonte = EXCLUDED.fonte,
+                    payload = EXCLUDED.payload,
+                    coletado_em = CURRENT_TIMESTAMP
+                """,
+                (
+                    city_ibge,
+                    uf_norm,
+                    INDICADOR_SNAPSHOT_KEY,
+                    None,
+                    headline.get("value_label"),
+                    "snapshot",
+                    periodo,
+                    fonte_geral,
+                    Jsonb(painel),
+                ),
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
-            {snapshot_conflict}
-            """,
-            (
-                city_ibge,
-                uf_norm,
-                INDICADOR_SNAPSHOT_KEY,
-                None,
-                headline.get("value_label"),
-                "snapshot",
-                periodo,
-                fonte_geral,
-                Jsonb(painel),
-            ),
-        )
-        registros += 1
+            registros += 1
 
         # 2. Indicadores individuais normalizados para consultas analíticas
         for stat in stats:

@@ -23,4 +23,5 @@ def conectar_banco():
             "A variável DATABASE_URL não foi configurada."
         )
 
+    # Limita o tempo de espera para estabelecer a conexão
     return psycopg.connect(database_url, connect_timeout=DB_CONNECT_TIMEOUT_SECONDS)
