@@ -1,13 +1,14 @@
 import asyncio
 import csv
+import gc
 import hashlib
 import html
-import io
 import json
 import os
 from pathlib import Path
 import logging
 import re
+import tempfile
 import time
 import unicodedata
 
@@ -312,7 +313,8 @@ def _ler_cache_em_disco() -> tuple[float, list[dict]] | None:
         idade = time.time() - ANVISA_DISK_CACHE.stat().st_mtime
         if idade >= ANVISA_CACHE_TTL_SECONDS:
             return None
-        records = json.loads(ANVISA_DISK_CACHE.read_text(encoding="utf-8"))
+        with ANVISA_DISK_CACHE.open("r", encoding="utf-8") as arquivo:
+            records = json.load(arquivo)
         return (idade, records) if isinstance(records, list) and records else None
     except (OSError, ValueError):
         return None
@@ -322,10 +324,28 @@ def _salvar_cache_em_disco(records: list[dict]) -> None:
     try:
         ANVISA_DISK_CACHE.parent.mkdir(parents=True, exist_ok=True)
         temporario = ANVISA_DISK_CACHE.with_suffix(".tmp")
-        temporario.write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
+        with temporario.open("w", encoding="utf-8") as arquivo:
+            json.dump(records, arquivo, ensure_ascii=False)
         temporario.replace(ANVISA_DISK_CACHE)  # troca atômica: nunca fica arquivo pela metade
     except OSError as exc:
         logger.warning("Não foi possível salvar o cache em disco da ANVISA: %s", exc)
+
+
+def _parse_csv_file(csv_path: Path) -> list[dict]:
+    """Lê o CSV da ANVISA linha a linha do disco para evitar pico de RAM."""
+    records_by_id: dict[str, dict] = {}
+    with csv_path.open("r", encoding="cp1252", errors="replace", newline="") as arquivo:
+        reader = csv.DictReader(arquivo, delimiter=";")
+        if reader.fieldnames:
+            reader.fieldnames[0] = reader.fieldnames[0].lstrip("\ufeff")
+        for row in reader:
+            record = _to_record(row)
+            if record is not None:
+                records_by_id[record["id"]] = record
+    records = _group_records(list(records_by_id.values()))
+    records_by_id.clear()
+    gc.collect()
+    return records
 
 
 async def _load_records() -> list[dict]:
@@ -346,24 +366,32 @@ async def _load_records() -> list[dict]:
             logger.info("Catálogo ANVISA lido do disco (%s grupos, %.0f min de idade)", len(records), idade / 60)
             return records
 
-        async with httpx.AsyncClient(
-            timeout=httpx.Timeout(120.0, connect=20.0),
-            headers={"Accept": "text/csv", "User-Agent": "SADIIN/1.0"},
-        ) as client:
-            response = await client.get(ANVISA_MEDICATIONS_URL)
-            response.raise_for_status()
+        ANVISA_DISK_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            dir=ANVISA_DISK_CACHE.parent,
+            prefix="anvisa_",
+            suffix=".csv",
+            delete=False,
+        ) as tmp:
+            csv_path = Path(tmp.name)
 
-        decoded = response.content.decode("cp1252").lstrip("\ufeff")
-        reader = csv.DictReader(io.StringIO(decoded), delimiter=";")
-        records_by_id: dict[str, dict] = {}
-        for row in reader:
-            record = _to_record(row)
-            if record is not None:
-                records_by_id[record["id"]] = record
+        try:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(120.0, connect=20.0),
+                headers={"Accept": "text/csv", "User-Agent": "SADIIN/1.0"},
+            ) as client:
+                async with client.stream("GET", ANVISA_MEDICATIONS_URL) as response:
+                    response.raise_for_status()
+                    with csv_path.open("wb") as destino:
+                        async for chunk in response.aiter_bytes(chunk_size=65536):
+                            destino.write(chunk)
 
-        records = _group_records(list(records_by_id.values()))
+            records = await asyncio.to_thread(_parse_csv_file, csv_path)
+        finally:
+            csv_path.unlink(missing_ok=True)
+
         _cache = (time.monotonic() + ANVISA_CACHE_TTL_SECONDS, records)
-        _salvar_cache_em_disco(records)
+        await asyncio.to_thread(_salvar_cache_em_disco, records)
         logger.info("Catálogo ANVISA carregado: %s grupos de medicamentos ativos", len(records))
         return records
 
